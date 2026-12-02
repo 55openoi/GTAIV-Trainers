@@ -1,0 +1,32 @@
+# Local portable compiler & build intermediates
+.tools/
+.obj32/
+.obj64/
+build/
+out/
+*.o
+*.obj
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.a
+
+# Compiled binaries & release archives (distribute via GitHub Releases or run build.ps1)
+dist/
+*.exe
+*.dll
+*.asi
+*.zip
+
+# Runtime user bookmarks & logs
+teleports_custom.txt
+*.log
+imgui.ini
+
+# IDE & OS metadata
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
