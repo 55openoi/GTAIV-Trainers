@@ -1,4 +1,4 @@
-# Legal Disclaimer & Terms of Use (`v0.1.0Beta`)
+# Legal Disclaimer & Terms of Use (`v0.1.1Beta`)
 
 [English](#english) | [简体中文](#简体中文)
 
@@ -8,7 +8,7 @@
 ## English
 
 ### 1. Educational, Research & Offline Single-Player Use Only
-This project (**GTA IV Dual Trainer**, version `v0.1.0Beta`) is an open-source, unofficial memory inspection and modding utility developed strictly for **educational reverse-engineering research, accessibility, and personal offline single-player entertainment** in *Grand Theft Auto IV: The Complete Edition (`1.2.0.59`)*.
+This project (**GTA IV Dual Trainer**, version `v0.1.1Beta`) is an open-source, unofficial memory inspection and modding utility developed strictly for **educational reverse-engineering research, accessibility, and personal offline single-player entertainment** in *Grand Theft Auto IV: The Complete Edition (`1.2.0.59`)*.
 
 - You **MUST NOT** use this software in any online, multiplayer, co-op, or competitive environment, nor for griefing, harassment, gaining unfair advantages over other players, or bypassing third-party anti-cheat systems.
 - The authors and contributors strongly condemn malicious cheating in multiplayer environments and assume no responsibility for user misuse.
@@ -35,13 +35,19 @@ Memory-editing utilities (`ReadProcessMemory`, `WriteProcessMemory`) and DLL inj
 ### 6. Compliance with Local Laws & EULA
 By downloading, compiling, or running this software, you agree that you are solely responsible for ensuring your usage complies with applicable local laws, copyright statutes, and the target software's End User License Agreement (EULA). If such use is restricted in your jurisdiction or prohibited by your terms of service, do not use this software.
 
+### 7. AI-Assisted Development Statement
+All source code, memory-offset/AOB analysis, bug diagnostics, and release documentation in this repository were created and iterated with **Artificial Intelligence (AI)** assistance. AI-generated code and reverse-engineering heuristics may contain unforeseen logic errors, edge-case bugs, or crashes across different game states or updates. You are encouraged to review the source code before compiling or executing.
+
+### 8. AI Translation Disclaimer
+Bilingual user-interface strings (`English` / `简体中文`), documentation (`README`, `DISCLAIMER`), and changelogs in this project were translated and formatted with **AI assistance**. Automated translations may contain unnatural phrasing, terminology inaccuracies, or minor semantic differences between languages. Where any discrepancy exists, the actual source-code behavior governs.
+
 ---
 
 <a name="简体中文"></a>
 ## 简体中文
 
 ### 1. 仅限学习研究与单机线下娱乐
-本项目（**GTA IV 双模式修改器**，版本 `v0.1.0Beta`）为开源、非官方的独立辅助与内存机制学习工具，仅面向 **《侠盗猎车手 IV：完整版》(Grand Theft Auto IV: The Complete Edition `1.2.0.59`)** 的 **个人单机线下模式** 与逆向技术研究。
+本项目（**GTA IV 双模式修改器**，版本 `v0.1.1Beta`）为开源、非官方的独立辅助与内存机制学习工具，仅面向 **《侠盗猎车手 IV：完整版》(Grand Theft Auto IV: The Complete Edition `1.2.0.59`)** 的 **个人单机线下模式** 与逆向技术研究。
 
 - **严禁**将本修改器及配套注入器用于任何在线联机、多人对战、合作会话、恶意骚扰他人、破坏联机公平性或绕过反作弊保护。
 - 作者与贡献者不支持亦不鼓励任何联机作弊行为，因违规使用产生的一切后果由使用者自行承担。
@@ -65,3 +71,9 @@ By downloading, compiling, or running this software, you agree that you are sole
 
 ### 6. 法律与最终用户许可协议（EULA）合规
 下载、编译或运行本软件即表示你知悉并同意上述条款，并自行负责确保使用方式符合所在国家/地区的法律法规以及游戏厂商的《最终用户许可协议》（EULA）。若你的适用条款禁止使用此类修改工具，请立即停止使用并删除相关文件。
+
+### 7. AI 辅助开发声明
+本仓库中的全部 C++ 源码、内存特征码分析、问题排查逻辑及发布文档均在**人工智能（AI）**辅助下生成与持续迭代。AI 辅助编写的底层内存读写或 Hook 代码可能存在未预见的逻辑缺陷、边界条件问题或特定场景崩溃风险，建议在编译或运行前自行审阅源码并自行承担使用风险。
+
+### 8. AI 翻译声明
+本项目程序界面中的中英双语文本（简体中文 / English）、`README`、`DISCLAIMER` 及更新日志均通过**人工智能（AI）**进行翻译与润色。机翻/AI 翻译内容可能存在译文不够地道、游戏专有名词偏差或语义不够准确的情况；若中英文表述存在任何歧义，均以实际代码实现为准，欢迎提交 Issue 或 PR 指正。

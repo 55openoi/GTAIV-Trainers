@@ -1,16 +1,16 @@
-# GTA IV: The Complete Edition (`1.2.0.59`) 双模式修改器 — `v0.1.0Beta`
+# GTA IV: The Complete Edition (`1.2.0.59`) 双模式修改器 — `v0.1.1Beta`
 
 [![Build](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml/badge.svg)](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-v0.1.0Beta-blue)
+![Version](https://img.shields.io/badge/version-v0.1.1Beta-blue)
 ![Target](https://img.shields.io/badge/GTA%20IV-1.2.0.59%20Complete%20Edition-green)
 ![Language](https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [免责声明全文](DISCLAIMER.md)
 
-专为 **Steam / Rockstar 正版 GTA IV: The Complete Edition (`1.2.0.59`)** 打造的 C++20 + Dear ImGui 双模式修改器（当前版本 `v0.1.0Beta`），界面参照 GTA V Online 风格，支持原生 **DirectX 9** 与 **FusionFix + DXVK (Vulkan)**，并内置**简体中文 / English 实时一键切换**。
+专为 **Steam / Rockstar 正版 GTA IV: The Complete Edition (`1.2.0.59`)** 打造的 C++20 + Dear ImGui 双模式修改器（当前版本 `v0.1.1Beta`），界面参照 GTA V Online 风格，支持原生 **DirectX 9** 与 **FusionFix + DXVK (Vulkan)**，并内置**简体中文 / English 实时一键切换**。
 
-> **重要提示**：本项目**仅限单机线下模式与逆向研究学习使用**，严禁用于任何联机多人环境。下载或使用前请完整阅读下方[免责声明](#免责声明与使用条款)。
+> **重要提示**：本项目**仅限单机线下模式与逆向研究学习使用**，严禁用于任何联机多人环境。本项目代码与文档包含 **AI 辅助生成**及 **AI 自动翻译**内容，下载或使用前请完整阅读下方[免责声明](#四免责声明与使用条款)。
 
 ---
 
@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean -Strict -Package
 - `dist\GTAIV_ExternalTrainer.exe`
 - `dist\GTAIV_OnlineMenu.dll`
 - `dist\GTAIV_Injector.exe`
-- `dist\GTAIV_Trainers_v0.1.0Beta.zip`
+- `dist\GTAIV_Trainers_v0.1.1Beta.zip`
 
 ---
 
@@ -87,6 +87,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean -Strict -Package
 4. **无担保与风险自担（“AS IS”）**：软件按“现状”提供，不作任何担保。内存读写与 DLL 注入可能导致闪退、任务卡死或存档损坏，**使用前请务必备份游戏存档**；使用者自行承担全部风险。
 5. **杀毒误报说明**：外部内存读写与远程线程 DLL 注入、`MinHook` 挂钩行为易触发杀毒软件启发式误报。本项目完全开源，建议自行检查源码并使用 `build.ps1` 或 GitHub Actions 从源码构建。
 6. **法律与协议合规**：使用前请确认符合当地法律法规与软件 EULA。
+7. **AI 辅助开发声明**：本项目的 C++ 源码编写、内存特征码与原生函数分析、缺陷排查及更新日志均由**人工智能（AI）辅助生成与迭代**。AI 生成代码可能存在未预见的逻辑漏洞、边界异常或兼容性风险，请知悉并自行评估使用。
+8. **AI 翻译声明**：本项目的双语界面文案（简体中文 / English）、`README`、`DISCLAIMER` 及功能说明均由**人工智能（AI）辅助翻译与校对**，可能存在译文不够地道、专业术语偏差或语义歧义；如遇歧义，请以源码实际实现为准。
 
 ---
 

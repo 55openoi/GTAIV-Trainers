@@ -1,7 +1,7 @@
-# GTA IV: The Complete Edition (`1.2.0.59`) Dual Trainer — `v0.1.0Beta`
+# GTA IV: The Complete Edition (`1.2.0.59`) Dual Trainer — `v0.1.1Beta`
 
 [![Build](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml/badge.svg)](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-v0.1.0Beta-blue)
+![Version](https://img.shields.io/badge/version-v0.1.1Beta-blue)
 ![Target](https://img.shields.io/badge/GTA%20IV-1.2.0.59%20Complete%20Edition-green)
 ![Language](https://img.shields.io/badge/UI-English%20%2F%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -10,7 +10,7 @@
 
 A dual-mode GTA V Online-styled trainer suite built in C++20 & Dear ImGui for **GTA IV: The Complete Edition (`1.2.0.59`)** (Steam / Rockstar Games Launcher). Supports both **Native DirectX 9** and **FusionFix + DXVK (Vulkan)**, featuring live **English / 简体中文** runtime switching.
 
-> **Important**: Strictly for **offline single-player & educational use only**. See the full [Legal Disclaimer](#legal-disclaimer--terms-of-use) below before downloading or running.
+> **Important**: Strictly for **offline single-player & educational use only**. This project is **AI-assisted** and its English/Chinese UI & documentation are **AI-translated**. See the full [Legal & AI Disclaimers](#legal-disclaimer--terms-of-use) below before downloading or running.
 
 ---
 
@@ -79,7 +79,7 @@ Outputs in `dist\`:
 - `dist\GTAIV_ExternalTrainer.exe`
 - `dist\GTAIV_OnlineMenu.dll`
 - `dist\GTAIV_Injector.exe`
-- `dist\GTAIV_Trainers_v0.1.0Beta.zip`
+- `dist\GTAIV_Trainers_v0.1.1Beta.zip`
 
 ---
 
@@ -93,6 +93,8 @@ Outputs in `dist\`:
 4. **Limitation of Liability ("AS IS")**: Provided **"AS IS"** without warranty of any kind. Memory editing and DLL injection can cause crashes, save corruption, or unexpected behavior. **Always back up your save files.** The authors accept no liability for any damages, bans, or data loss.
 5. **Antivirus False Positives**: `ReadProcessMemory`/`WriteProcessMemory` and `CreateRemoteThread`/`LoadLibraryW`/`MinHook` frequently trigger heuristic antivirus warnings. Inspect the full source code and build locally or verify GitHub Actions CI artifacts.
 6. **Legal Compliance**: You are solely responsible for complying with applicable local laws and software EULAs.
+7. **AI-Assisted Development Statement**: Source code, reverse-engineering pattern analysis, bug fixes, and release notes in this project were generated and iterated with **Artificial Intelligence (AI)** assistance. AI-generated code may contain unforeseen defects, edge-case bugs, or compatibility issues; inspect and use at your own risk.
+8. **AI Translation Disclaimer**: All bilingual UI labels, documentation (`README`, `DISCLAIMER`), and feature descriptions in this project were translated and polished with **AI assistance**. Automated translations may contain phrasing inaccuracies, terminology deviations, or semantic ambiguities; please refer to the source code for exact behavior.
 
 ---
 
