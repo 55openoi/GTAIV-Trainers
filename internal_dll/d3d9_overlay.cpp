@@ -669,6 +669,16 @@ bool InitOverlayHooks(HMODULE selfModule) {
                    reinterpret_cast<void*>(&HookedScriptsProcess),
                    reinterpret_cast<void**>(&g_OrigScriptsProcess));
     }
+    if (g_Globals.fireGunProcessPed) {
+        HookUnique(reinterpret_cast<void*>(g_Globals.fireGunProcessPed),
+                   reinterpret_cast<void*>(&HookedFireGunProcessPed),
+                   reinterpret_cast<void**>(&g_OrigFireGunProcessPed));
+    }
+    if (g_Globals.fireGunTick) {
+        HookUnique(reinterpret_cast<void*>(g_Globals.fireGunTick),
+                   reinterpret_cast<void*>(&HookedFireGunTick),
+                   reinterpret_cast<void**>(&g_OrigFireGunTick));
+    }
     ProbeDirectInputHooks();
     AttachDeviceHooks(dev);
 

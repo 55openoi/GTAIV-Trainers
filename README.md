@@ -23,13 +23,14 @@ A dual-mode GTA V Online-styled trainer suite built in C++20 & Dear ImGui for **
 | **Resolution** | `.text` AOB pattern scanner + `1.2.0.59` RVA fallback | In-process AOB scanner + `FindNativeAddress` native invoker |
 | **Bilingual UI** | Auto-detects Windows locale + instant `EN / 中文` switcher | Auto-detects Windows locale + instant `English / 中文` switcher |
 | **Safety** | Restores weapon table, timescale & proofs on clean exit | Episode-safe DLC spawn guard (`IS_MODEL_IN_CDIMAGE`), unload cleanup |
-| **Exclusive Features** | Custom teleport bookmarks (`teleports_custom.txt`), focus-guarded global hotkeys | 47-car spawner (`IV`/`TLAD`/`TBoGT`), SWAT/RPG bodyguards, all DLC weapons, raycast Explosive/Fire/Teleport gun, ground-Z probing |
+| **Exclusive Features** | Custom teleport bookmarks (`teleports_custom.txt`), focus-guarded global hotkeys (*Note: External Trainer is now discontinued / legacy*) | 47-car spawner, **684-model player ped changer (preserves weapons/HP/armor)**, SWAT/RPG bodyguards, all DLC weapons, **true on-foot Rapid Fire (`CTaskSimpleFireGun` MinHook)**, **All-City Riot & SP Fun/Chaos tab**, raycast Explosive/Fire/Teleport gun, ground-Z probing |
 
 ---
 
-## Features & Controls (`v0.1.0Beta`)
+## Features & Controls
 
-### 1. Pure External Trainer (`GTAIV_ExternalTrainer.exe`)
+### 1. Pure External Trainer (`GTAIV_ExternalTrainer.exe` — Legacy / Discontinued)
+> **Notice**: Further feature updates for the External Trainer have been discontinued (retained only as a frozen legacy build). All new features and fixes are delivered in the **Internal Mod Menu** below.
 - Launch at any time; automatically attaches to `GTAIV.exe` (prompts if Administrator elevation is needed).
 - **Focus-Guarded Hotkeys** (only active when `GTAIV.exe` or the trainer window is focused):
   - `F1`: Toggle God Mode
@@ -52,7 +53,11 @@ A dual-mode GTA V Online-styled trainer suite built in C++20 & Dear ImGui for **
      - Injector CLI options: `--dll <path>`, `--timeout <ms>`, `--lang <en|zh>`, `--no-pause` (`-n`), `--version` (`-v`), `--help` (`-h`).
   2. **ASI Auto-Load**: Rename `GTAIV_OnlineMenu.dll` to `GTAIV_OnlineMenu.asi` and place it in `GTAIV\plugins\` alongside an ASI loader (`dinput8.dll`).
 - **In-Game Hotkeys**: Press `Insert` or `F4` to open/close the menu (`Esc` or window close button also closes). DirectInput mouse/keyboard input is blocked while open so camera movement won't fight the cursor.
-- **Episode-Safe Spawner**: Includes **47 vehicles** cross-checked against `IV`, `TLAD`, and `TBoGT` `vehicles.ide` files; blocks unloaded DLC hashes via `IS_MODEL_IN_CDIMAGE` & `IS_THIS_MODEL_A_VEHICLE` instead of crashing `CREATE_CAR`.
+- **Internal Highlights (Offline Single-Player Only)**:
+  - **True On-Foot Rapid Fire**: Hooks `CTaskSimpleFireGun::ProcessPed` and `CTaskSimpleFireGun::vtable[19]` via MinHook alongside `CWeaponInfo` tuning, bypassing per-frame animation event limits and semi-auto burst caps so pistols, shotguns, rifles, and RPGs fire continuously on foot while holding trigger.
+  - **Full Player Model Changer (`Models`)**: Browse/search **684 unique ped models** extracted from `IV`, `TLAD`, and `TBoGT` `peds.ide`, automatically preserving weapons, ammo, health, and armor across swaps plus one-click restore to default episode protagonist (`player`).
+  - **Single-Player Fun & Chaos (`Fun`)**: Includes **All-City Riot Mode** (NPC free-for-all street warfare with optional *Rioters Ignore Player*), Hostile Pedestrians, Super Punch / Explosive Melee, Push Forcefield, Black Hole Vortex, **Vehicle Cannon**, Meteor Rain, Zero Gravity, Drunk Camera, Mobile Radio on Foot, Ragdoll Hotkey `[B]`, Custom FOV slider, and one-click area chaos tools.
+- **Episode-Safe Spawner & Model Guards**: Includes **47 vehicles** and **684 peds** cross-checked against `IV`, `TLAD`, and `TBoGT` `.ide` files; guards unloaded DLC assets via `IS_MODEL_IN_CDIMAGE` + `IS_THIS_MODEL_A_VEHICLE` / `IS_THIS_MODEL_A_PED` before requesting models.
 - **Session Log**: Diagnostic output is written per session to `%TEMP%\GTAIV_OnlineMenu.log`.
 
 ---

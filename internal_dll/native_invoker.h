@@ -77,6 +77,21 @@ struct GameGlobals {
     uint8_t* hasPlayerCheated = nullptr;
     uint8_t* weaponInfoArray = nullptr;
     void*** radarTrace = nullptr;
+    uintptr_t poolGetHandle = 0;
+    uintptr_t canPlayerFire = 0;
+    uintptr_t canPlayerFireTrigger = 0;
+    uintptr_t fireGunProcessPed = 0;
+    uintptr_t fireGunTick = 0;
+    uintptr_t fireGunDoFire = 0;
+    uintptr_t* pedPoolPtr = nullptr;
+    uintptr_t* vehiclePoolPtr = nullptr;
+};
+
+struct RawPool {
+    uint8_t* objects;
+    uint8_t* flags;
+    uint32_t maxCount;
+    uint32_t entrySize;
 };
 
 extern GameGlobals g_Globals;
@@ -86,7 +101,27 @@ void* GetNativeHandler(uint32_t hash);
 uintptr_t GetLocalPlayerInfo();
 uintptr_t GetLocalPlayerPed();
 uintptr_t GetLocalPlayerVehicle();
+bool GetCameraBasis(Vec3& outPos, Vec3& outFwd);
 bool RaycastFromCamera(float maxDist, Vec3& outHit);
+
+template <typename Callback>
+inline void ForEachPoolEntry(uintptr_t* poolPtrAddr, Callback&& fn) {
+    if (!poolPtrAddr || !g_Globals.poolGetHandle) return;
+    uintptr_t poolRaw = *poolPtrAddr;
+    if (!poolRaw) return;
+    auto* pool = reinterpret_cast<const RawPool*>(poolRaw);
+    if (!pool->objects || !pool->flags || pool->maxCount == 0 || pool->entrySize == 0) return;
+    using GetHandleFn = int32_t(__thiscall*)(void*, void*);
+    auto getHandle = reinterpret_cast<GetHandleFn>(g_Globals.poolGetHandle);
+    for (uint32_t i = 0; i < pool->maxCount; ++i) {
+        if ((pool->flags[i] & 0x80u) != 0u) continue;
+        void* obj = pool->objects + static_cast<size_t>(i) * pool->entrySize;
+        int32_t handle = getHandle(reinterpret_cast<void*>(poolRaw), obj);
+        if (handle != 0) {
+            fn(handle, reinterpret_cast<uintptr_t>(obj));
+        }
+    }
+}
 
 template <typename R, uint32_t Hash, typename... Args>
 R InvokeNative(Args... args) {
@@ -159,10 +194,14 @@ namespace natives {
 
     inline bool IsModelInCdimage(uint32_t model) { return InvokeNative<bool, 0x771C2838>(model) != 0; }
     inline bool IsThisModelAVehicle(uint32_t model) { return InvokeNative<bool, 0x62BC0AEE>(model) != 0; }
+    inline bool IsThisModelAPed(uint32_t model) { return InvokeNative<bool, 0x0E2438E5>(model) != 0; }
     inline uint32_t GetCurrentEpisode() { return InvokeNative<uint32_t, 0x7D7619D2>(); }
     inline void RequestModel(uint32_t model) { InvokeNative<void, 0x502B5185>(model); }
     inline bool HasModelLoaded(uint32_t model) { return InvokeNative<bool, 0x4E61480A>(model) != 0; }
     inline void MarkModelAsNoLongerNeeded(uint32_t model) { InvokeNative<void, 0xFA0E33>(model); }
+    inline void ChangePlayerModel(uint32_t playerId, uint32_t model) { InvokeNative<void, 0x232F1A85>(playerId, model); }
+    inline void SetCharDefaultComponentVariation(int32_t ped) { InvokeNative<void, 0x4FB30DB6>(ped); }
+    inline void GetCharModel(int32_t ped, uint32_t* outModel) { InvokeNative<void, 0x0A3D60CE>(ped, outModel); }
     inline void CreateCar(uint32_t model, float x, float y, float z, int32_t* outVeh) { InvokeNative<void, 0x2F1D6843>(model, x, y, z, outVeh, 1); }
     inline void TaskWarpCharIntoCarAsDriver(int32_t ped, int32_t veh) { InvokeNative<void, 0x6F363A21>(ped, veh); }
     inline void MarkCarAsNoLongerNeeded(int32_t* veh) { InvokeNative<void, 0x20C76FD1>(veh); }
@@ -171,6 +210,9 @@ namespace natives {
     inline int32_t GetClosestCar(float x, float y, float z, float radius, bool unknownFalse, uint32_t flags) {
         return InvokeNative<int32_t, 0x2CB303F8>(x, y, z, radius, unknownFalse ? 1 : 0, flags);
     }
+    inline bool GetClosestChar(float x, float y, float z, float radius, bool p4, bool p5, int32_t* outPed) {
+        return InvokeNative<bool, 0x0F4B0239>(x, y, z, radius, p4 ? 1 : 0, p5 ? 1 : 0, outPed) != 0;
+    }
 
     inline void CreateChar(int32_t relGroup, uint32_t model, float x, float y, float z, int32_t* outPed) {
         InvokeNative<void, 0x4A673763>(relGroup, model, x, y, z, outPed, 1);
@@ -178,11 +220,34 @@ namespace natives {
     inline void CreateGroup(bool unused, int32_t* outGrp) { InvokeNative<void, 0x78300C0C>(unused ? 1 : 0, outGrp, 1); }
     inline void SetGroupLeader(int32_t grp, int32_t ped) { InvokeNative<void, 0x4C85E23>(grp, ped); }
     inline void SetGroupMember(int32_t grp, int32_t ped) { InvokeNative<void, 0x5E0F611E>(grp, ped); }
+    inline void SetRelationship(uint32_t level, uint32_t group1, uint32_t group2) { InvokeNative<void, 0x03D916E4>(level, group1, group2); }
+    inline void SetCharRelationship(int32_t ped, uint32_t level, uint32_t group) { InvokeNative<void, 0x6D9538E1>(ped, level, group); }
+    inline void SetCharRelationshipGroup(int32_t ped, uint32_t group) { InvokeNative<void, 0x61822A3C>(ped, group); }
+    inline void TaskCombat(int32_t ped, int32_t targetPed) { InvokeNative<void, 0x1F157FD3>(ped, targetPed); }
+    inline void TaskCombatHatedTargetsInArea(int32_t ped, float x, float y, float z, float radius) {
+        InvokeNative<void, 0x06B840F1>(ped, x, y, z, radius);
+    }
+    inline void ClearCharTasks(int32_t ped) { InvokeNative<void, 0x4AB470F3>(ped); }
+    inline void ClearCharTasksImmediately(int32_t ped) { InvokeNative<void, 0x3C116620>(ped); }
+    inline void LoadCharDecisionMaker(uint32_t dmType, int32_t* outDm) { InvokeNative<void, 0x7F7B4FC5>(dmType, outDm); }
+    inline void SetCharDecisionMaker(int32_t ped, int32_t dmHandle) { InvokeNative<void, 0x01F8116C>(ped, dmHandle); }
+    inline void SetCharKeepTask(int32_t ped, bool keep) { InvokeNative<void, 0x264009D3>(ped, keep ? 1 : 0); }
+    inline void SetBlockingOfNonTemporaryEvents(int32_t ped, bool block) { InvokeNative<void, 0x76247429>(ped, block ? 1 : 0); }
+    inline void SetSenseRange(int32_t ped, float range) { InvokeNative<void, 0x44D56F66>(ped, range); }
+    inline void TaskCombatHatedTargetsAroundChar(int32_t ped, float radius) { InvokeNative<void, 0x127669D3>(ped, radius); }
+    inline void TaskLeaveAnyVehicle(int32_t ped) { InvokeNative<void, 0x29103E08>(ped); }
+    inline bool IsCharInCombat(int32_t ped) { return InvokeNative<bool, 0x064621F1>(ped) != 0; }
 
     inline void GiveWeaponToChar(int32_t ped, uint32_t weapon, uint32_t ammo, bool equip) { InvokeNative<void, 0x3E90416>(ped, weapon, ammo, equip ? 1 : 0); }
     inline void RemoveAllCharWeapons(int32_t ped) { InvokeNative<void, 0x6BA520F0>(ped); }
     inline void SetCharAmmo(int32_t ped, uint32_t weapon, uint32_t ammo) { InvokeNative<void, 0x437D247E>(ped, weapon, ammo); }
     inline bool GetCurrentCharWeapon(int32_t ped, uint32_t* outWep) { return InvokeNative<bool, 0x5AB8289F>(ped, outWep) != 0; }
+    inline void SetCurrentCharWeapon(int32_t ped, uint32_t weapon, bool equipNow) { InvokeNative<void, 0x6CF44DD6>(ped, weapon, equipNow ? 1 : 0); }
+    inline bool HasCharGotWeapon(int32_t ped, uint32_t weapon) { return InvokeNative<bool, 0x11F759DE>(ped, weapon) != 0; }
+    inline void GetAmmoInCharWeapon(int32_t ped, uint32_t weapon, uint32_t* outAmmo) { InvokeNative<void, 0x23E140A9>(ped, weapon, outAmmo); }
+    inline void GetCharWeaponInSlot(int32_t ped, uint32_t slot, uint32_t* outWep, uint32_t* outAmmo, uint32_t* outModel) {
+        InvokeNative<void, 0x74EC7580>(ped, slot, outWep, outAmmo, outModel);
+    }
     inline bool IsCharShooting(int32_t ped) { return InvokeNative<bool, 0x324D1594>(ped) != 0; }
 
     inline int32_t GetFirstBlipInfoId(uint32_t sprite) { return InvokeNative<int32_t, 0x3BD729E9>(sprite); }
@@ -200,10 +265,18 @@ namespace natives {
         InvokeNative<void, 0x32DA5E3A>(x, y, z, type, radius, sound ? 1 : 0, noVis ? 1 : 0, shake);
     }
     inline void SetCharVelocity(int32_t ped, float vx, float vy, float vz) { InvokeNative<void, 0x7C76803>(ped, vx, vy, vz); }
+    inline bool SwitchPedToRagdoll(int32_t ped, int32_t t1, int32_t t2, int32_t mode) {
+        return InvokeNative<bool, 0x1A0F56C5>(ped, t1, t2, mode, 1, 1, 0) != 0;
+    }
+    inline void SetCharDruggedUp(int32_t ped, bool on) { InvokeNative<void, 0x458C333D>(ped, on ? 1 : 0); }
+    inline void ExplodeCharHead(int32_t ped) { InvokeNative<void, 0x4A802E89>(ped); }
+    inline void SetTimeScale(float scale) { InvokeNative<void, 0x24D467CC>(scale); }
+    inline void SetMobileRadioEnabled(bool on) { InvokeNative<void, 0x688557E4>(on ? 1 : 0); }
     inline void SetGravityOff(bool off) { InvokeNative<void, 0x3CDA1A07>(off ? 1 : 0); }
     inline void GetGameCam(int32_t* outCam) { InvokeNative<void, 0xB2A2801>(outCam); }
     inline void GetCamPos(int32_t cam, float* x, float* y, float* z) { InvokeNative<void, 0x60C22E93>(cam, x, y, z); }
     inline void GetCamRot(int32_t cam, float* rx, float* ry, float* rz) { InvokeNative<void, 0x51A06698>(cam, rx, ry, rz); }
+    inline void SetCamFov(int32_t cam, float fov) { InvokeNative<void, 0x55D470C2>(cam, fov); }
 }
 
 } // namespace gta4::internal

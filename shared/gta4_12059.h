@@ -50,6 +50,16 @@ namespace rva_12059 {
     constexpr uint32_t CCheat_HasPlayerCheated = 0x00EB6170;
     constexpr uint32_t CWeaponInfo_Array       = 0x011F8BC0; // 60 entries, stride 0x110
     constexpr uint32_t phSimulator_Ptr         = 0x00EB9C7C;
+
+    constexpr uint32_t CPedPool                = 0x014B6F1C;
+    constexpr uint32_t CVehiclePool            = 0x00EE22A4;
+    constexpr uint32_t CPool_GetHandle         = 0x000B7020;
+    constexpr uint32_t CanPlayerFire           = 0x00672820;
+    constexpr uint32_t CanPlayerFireTrigger    = 0x00672CA0;
+    constexpr uint32_t CTaskSimpleFireGun_ProcessPed = 0x009C7270;
+    constexpr uint32_t CTaskSimpleFireGun_Tick       = 0x009C75D0;
+    constexpr uint32_t CTaskSimpleFireGun_DoFire     = 0x009C5A10;
+    constexpr uint32_t DriveBy_Update                = 0x0076B270;
 } // namespace rva_12059
 
 namespace sig_12059 {
@@ -65,6 +75,12 @@ namespace sig_12059 {
     constexpr const char* WeaponInfoRef         = "83 F8 3C 7D 0C 69 C0 10 01 00 00 05 ? ? ? ?";
     constexpr const char* ColliderRef           = "8B 41 38 85 C0 74 38 0F B7 40 08";
     constexpr const char* UserPauseRef          = "B8 01 00 00 00 0A 05 ? ? ? ? 0A 05 ? ? ? ? 75";
+    constexpr const char* CPedPoolRef           = "8B 0D ? ? ? ? 57 E8 ? ? ? ? 8B 4D 20 89 01 B0 01";
+    constexpr const char* CVehPoolRef           = "8B 0D ? ? ? ? 53 8B 5C 24 08 56 57 FF 33";
+    constexpr const char* CanPlayerFire         = "FF 74 24 04 E8 ? ? ? ? 83 C4 04 84 C0 75 13";
+    constexpr const char* FireGunProcessPed     = "83 EC 08 55 56 57 8B 7C 24 18 8B F1 8D 8F B0 02 00 00";
+    constexpr const char* FireGunTick           = "56 57 8B 7C 24 0C 8B F1 8D 8F B0 02 00 00 E8 ? ? ? ? 85 C0 74 41";
+    constexpr const char* FireGunDoFire         = "55 8B EC 83 E4 F0 81 EC F8 00 00 00 56 8B 75 08 57 8B F9 8D 8E B0 02 00 00";
 } // namespace sig_12059
 
 namespace off_12059 {
@@ -179,6 +195,18 @@ namespace off_12059 {
     constexpr uint32_t ColliderParams1_Params2    = 0x004;
     constexpr uint32_t ColliderParams2_Pos        = 0x1D0; // Vec3
     constexpr uint32_t ColliderParams2_Velocity   = 0x260; // Vec3
+
+    // CPool & CTaskSimpleFireGun
+    constexpr uint32_t CPool_Objects              = 0x000;
+    constexpr uint32_t CPool_Flags                = 0x004;
+    constexpr uint32_t CPool_MaxCount             = 0x008;
+    constexpr uint32_t CPool_EntrySize            = 0x00C;
+
+    constexpr uint32_t FireGun_ShotsRemaining     = 0x040; // int16_t
+    constexpr uint32_t FireGun_FirePhase          = 0x070; // float
+    constexpr uint32_t FireGun_State              = 0x084; // int32_t (7 = end)
+    constexpr uint32_t FireGun_AnimFlags          = 0x08C; // uint32_t (bit 0x200 = right-hand fire, 0x400 = left-hand)
+    constexpr uint32_t FireGun_TaskFlags          = 0x090; // uint32_t
 } // namespace off_12059
 
 } // namespace gta4

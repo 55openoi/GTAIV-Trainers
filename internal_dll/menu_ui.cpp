@@ -2,6 +2,7 @@
 #include "features.h"
 #include "d3d9_overlay.h"
 #include "../shared/gta4_enums.h"
+#include "../shared/gta4_peds.h"
 #include "../shared/imgui_theme.h"
 #include "../shared/version.h"
 #include "imgui.h"
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace gta4::internal {
 
@@ -132,7 +134,153 @@ void DrawTabVehicle() {
     ImGui::SameLine();
     if (ImGui::Button(L("随机换车漆###ivrc", "Random Paint###ivrc"))) QueueRandomVehicleColor();
     ImGui::SameLine();
-    if (ImGui::Button(L("引爆最近其他载具###ivexp", "Explode Nearby Vehicle###ivexp"))) QueueExplodeNearbyVehicles();
+    if (ImGui::Button(L("引爆附近载具###ivexp", "Explode Nearby Vehicles###ivexp"))) QueueExplodeNearbyVehicles();
+}
+
+void DrawTabModelChanger() {
+    const bool en = IsEn();
+    ImGui::TextColored(ImVec4(0.3f, 0.85f, 1.0f, 1.0f), "%s",
+                       L("人物模型替换 (GTA IV + TLAD + TBoGT 全角色, 单机专用)",
+                         "Player Model Changer (All IV + TLAD + TBoGT Peds, SP Only)"));
+    ImGui::Separator();
+
+    const char* curModelName = en ? "Unknown / Custom" : "未知 / 自定义";
+    for (const auto& p : kPedModels) {
+        if (p.hash == g_Telemetry.playerModelHash) {
+            curModelName = p.DisplayName(en);
+            break;
+        }
+    }
+    ImGui::Text(L("当前模型: %s (0x%08X)", "Current Model: %s (0x%08X)"), curModelName, g_Telemetry.playerModelHash);
+    if (ImGui::Button(L("一键恢复当前章节默认主角 (Niko / Johnny / Luis)###mpdef",
+                        "Restore Default Episode Protagonist (player)###mpdef"),
+                      ImVec2(370.0f, 30.0f))) {
+        QueueChangePlayerModel(0x6F0783F5u /* "player" */,
+                               "当前章节默认主角 (player)",
+                               "Default Protagonist (player)");
+    }
+    ImGui::TextDisabled("%s",
+                        L("换模自动保留已有武器、弹药、血量与护甲；未加载章节的 DLC 角色会自动安全拦截。",
+                          "Preserves weapons, ammo, HP & armor across swaps; unloaded DLC models are safely guarded."));
+    ImGui::Separator();
+
+    static char pedFilter[64] = "";
+    static int pedCatIdx = 0;
+    static bool pedOnlyCurEp = false;
+    ImGui::Combo(L("角色分类###pcat", "Category###pcat"), &pedCatIdx,
+                 en ? kPedCatFilterEn : kPedCatFilterZh, IM_ARRAYSIZE(kPedCatFilterZh));
+    ImGui::Checkbox(L("仅显示当前章节可用模型 (隐藏未加载 DLC 角色)###pep",
+                      "Show Current Episode Models Only###pep"), &pedOnlyCurEp);
+    ImGui::InputTextWithHint(L("搜索角色###pfilt", "Search###pfilt"),
+                             L("输入中文、英文名或代号 (如 niko / swat / cop / luis)",
+                               "Filter by name or model ID (e.g. niko / swat / cop / luis)"),
+                             pedFilter, sizeof(pedFilter));
+
+    uint8_t curEpBit = static_cast<uint8_t>(1u << (g_Telemetry.currentEpisode <= 2u ? g_Telemetry.currentEpisode : 0u));
+    std::vector<int> filteredIdx;
+    filteredIdx.reserve(IM_ARRAYSIZE(kPedModels));
+    for (int i = 0; i < static_cast<int>(IM_ARRAYSIZE(kPedModels)); ++i) {
+        const auto& p = kPedModels[i];
+        if (pedCatIdx > 0 && std::strcmp(p.category, kPedCatFilterZh[pedCatIdx]) != 0) continue;
+        bool inEp = (p.epMask & curEpBit) != 0;
+        if (pedOnlyCurEp && !inEp) continue;
+        if (pedFilter[0] && !ContainsIgnoreCase(p.name, pedFilter) &&
+            !ContainsIgnoreCase(p.nameEn, pedFilter) && !ContainsIgnoreCase(p.model, pedFilter)) {
+            continue;
+        }
+        filteredIdx.push_back(i);
+    }
+
+    ImGui::TextDisabled(L("匹配角色: %d / %d  (双击或单击即可变身)",
+                          "Matched: %d / %d models (Click any entry to swap)"),
+                        static_cast<int>(filteredIdx.size()), static_cast<int>(IM_ARRAYSIZE(kPedModels)));
+
+    ImGui::BeginChild("##PedModelList", ImVec2(0, 225.0f), ImGuiChildFlags_Borders);
+    ImGuiListClipper clipper;
+    clipper.Begin(static_cast<int>(filteredIdx.size()));
+    while (clipper.Step()) {
+        for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row) {
+            const auto& p = kPedModels[filteredIdx[row]];
+            bool inEp = (p.epMask & curEpBit) != 0;
+            std::string label = "[";
+            label += (en ? p.categoryEn : p.category);
+            label += "] ";
+            label += p.DisplayName(en);
+            if (!inEp) {
+                if (en) {
+                    label += (p.epMask == EP_TBOGT) ? " [Req. TBoGT]" :
+                             (p.epMask == EP_TLAD)  ? " [Req. TLAD]" :
+                             (p.epMask == EP_IV)    ? " [Req. IV Base]" : " [Req. Other Ep]";
+                } else {
+                    label += (p.epMask == EP_TBOGT) ? " [需TBoGT]" :
+                             (p.epMask == EP_TLAD)  ? " [需TLAD]" :
+                             (p.epMask == EP_IV)    ? " [需IV本体]" : " [跨章节]";
+                }
+            }
+            char rowLabel[220];
+            std::snprintf(rowLabel, sizeof(rowLabel), "%s###ped_%s", label.c_str(), p.model);
+            if (ImGui::Selectable(rowLabel, p.hash == g_Telemetry.playerModelHash)) {
+                QueueChangePlayerModel(p.hash, p.name, p.nameEn);
+            }
+        }
+    }
+    ImGui::EndChild();
+}
+
+void DrawTabFunChaos() {
+    ImGui::TextColored(ImVec4(0.3f, 0.85f, 1.0f, 1.0f), "%s",
+                       L("趣味混乱与娱乐功能 (单机专属 | 无任何联机功能)",
+                         "Fun & Chaos Options (Single-Player Only | No Online Features)"));
+    ImGui::Separator();
+
+    ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.35f, 1.0f), "%s", L("城市暴乱与 NPC 群体行为", "City Riot & NPC Behavior"));
+    ImGui::Checkbox(L("全城暴乱 (Riot Mode: 全城 NPC 互相持械火拼)###friot",
+                      "All-City Riot Mode (NPCs Fight Each Other)###friot"), &g_Config.riotMode);
+    ImGui::Checkbox(L("暴乱中暴民不主动攻击玩家 (建议搭配开启)###friotign",
+                      "Rioters Ignore Player###friotign"), &g_Config.riotIgnorePlayer);
+    ImGui::Checkbox(L("全城追杀玩家 (周围路人武装并攻击你)###fhost",
+                      "Hostile Pedestrians (Everyone Attacks Player)###fhost"), &g_Config.hostilePeds);
+
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.8f, 1.0f), "%s", L("物理奇点与超能力", "Physics & Chaos Powers"));
+    ImGui::Checkbox(L("超级拳击 / 爆炸近战 (Super Punch)###fspunch", "Super Punch / Explosive Melee###fspunch"), &g_Config.superPunch);
+    ImGui::SameLine(285.0f);
+    ImGui::Checkbox(L("斥力排斥场 (震飞周围人车)###fpush", "Forcefield Push Aura###fpush"), &g_Config.forcefieldPush);
+
+    ImGui::Checkbox(L("黑洞引力漩涡 (吸引周围人车卷起)###fvort", "Black Hole Vortex Pull###fvort"), &g_Config.vortexPull);
+    ImGui::SameLine(285.0f);
+    ImGui::Checkbox(L("发射载具炮弹 [左键/攻击键发射]###fvcannon", "Vehicle Cannon [Fire Trigger]###fvcannon"), &g_Config.vehicleCannon);
+
+    ImGui::Checkbox(L("天降爆破雨 (随机轰炸周围区域)###fmet", "Meteor / Explosion Rain###fmet"), &g_Config.meteorRain);
+
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(0.65f, 0.85f, 1.0f, 1.0f), "%s", L("视野、重力与角色娱乐状态", "Camera, Gravity & Fun States"));
+    ImGui::Checkbox(L("月球零重力失重 (Zero Gravity)###fzgrav", "Zero Gravity Mode###fzgrav"), &g_Config.zeroGravity);
+    ImGui::SameLine(285.0f);
+    ImGui::Checkbox(L("醉酒迷幻摇晃视野 (Drunk Cam)###fdrunk", "Drunk / Drugged Camera###fdrunk"), &g_Config.drunkMode);
+
+    ImGui::Checkbox(L("步行开启随身电台 (Mobile Radio)###fradio", "Mobile Radio On Foot###fradio"), &g_Config.mobileRadio);
+    ImGui::SameLine(285.0f);
+    ImGui::Checkbox(L("一键布娃娃倒地热键 [B] (Ragdoll)###fragb", "Ragdoll Hotkey [B]###fragb"), &g_Config.ragdollHotkey);
+
+    ImGui::Checkbox(L("启用自定义视野 FOV###ffov", "Enable Custom Camera FOV###ffov"), &g_Config.customFov);
+    ImGui::SliderFloat(L("视野角度 FOV###ffovval", "FOV Angle###ffovval"), &g_Config.cameraFov, 25.0f, 115.0f, "%.0f deg");
+
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.4f, 1.0f), "%s", L("一键整活指令", "One-Click Chaos Actions"));
+    if (ImGui::Button(L("引爆周围所有载具###fexpall", "Explode Nearby Vehicles###fexpall"))) QueueExplodeNearbyVehicles();
+    ImGui::SameLine();
+    if (ImGui::Button(L("周围载具一飞冲天###flaunchv", "Launch Nearby Vehicles###flaunchv"))) QueueLaunchNearbyVehicles();
+    ImGui::SameLine();
+    if (ImGui::Button(L("击飞周围所有 NPC###fragp", "Launch Nearby Peds###fragp"))) QueueRagdollNearbyPeds();
+
+    if (ImGui::Button(L("缴械周围 NPC###fdisarm", "Disarm Nearby Peds###fdisarm"))) QueueDisarmNearbyPeds();
+    ImGui::SameLine();
+    if (ImGui::Button(L("准星区域呼叫空袭###fairst", "Airstrike at Aim###fairst"))) QueueAirstrikeAim();
+    ImGui::SameLine();
+    if (ImGui::Button(L("周围 NPC 爆头###fheads", "Explode Nearby Heads###fheads"))) QueueExplodeNearbyHeads();
+
+    if (ImGui::Button(L("把最近路人拉到身前###ftpped", "Bring Nearest Ped Here###ftpped"))) QueueTeleportNearestPed();
 }
 
 void DrawTabWeapons() {
@@ -344,16 +492,16 @@ void DrawOnlineMenuUI(bool menuOpen) {
     if (!menuOpen) return;
 
     const bool en = IsEn();
-    ImGui::SetNextWindowSize(ImVec2(780.0f, 515.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowPos(ImVec2(60.0f, 90.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(800.0f, 545.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowPos(ImVec2(60.0f, 80.0f), ImGuiCond_FirstUseEver);
     bool winOpen = true;
     const char* title = en
         ? "GTA IV Online Mod Menu [Internal " GTA4_TRAINER_VERSION " | " GTA4_GAME_VERSION "]###MainMenuRoot"
         : "GTA IV Online 风格全能修改器 [DLL 注入版 " GTA4_TRAINER_VERSION " | " GTA4_GAME_VERSION "]###MainMenuRoot";
     if (ImGui::Begin(title, &winOpen, ImGuiWindowFlags_NoCollapse)) {
         static int activeTab = 0;
-        const char* tabsZh[] = { "自我选项", "载具选项", "武器选项", "地图传送", "刷车保镖", "世界恢复", "设置免责" };
-        const char* tabsEn[] = { "Self",     "Vehicle",  "Weapons",  "Teleport", "Spawner",  "World",    "Settings" };
+        const char* tabsZh[] = { "自我选项", "人物模型", "趣味混乱", "载具选项", "武器选项", "地图传送", "刷车保镖", "世界恢复", "设置免责" };
+        const char* tabsEn[] = { "Self",     "Models",   "Fun",      "Vehicle",  "Weapons",  "Teleport", "Spawner",  "World",    "Settings" };
 
         ImGui::BeginChild("##Sidebar", ImVec2(148.0f, -34.0f), ImGuiChildFlags_Borders);
         for (int i = 0; i < IM_ARRAYSIZE(tabsZh); ++i) {
@@ -375,12 +523,14 @@ void DrawOnlineMenuUI(bool menuOpen) {
         ImGui::BeginChild("##Content", ImVec2(0, -34.0f), ImGuiChildFlags_Borders);
         switch (activeTab) {
             case 0: DrawTabSelf(); break;
-            case 1: DrawTabVehicle(); break;
-            case 2: DrawTabWeapons(); break;
-            case 3: DrawTabTeleport(); break;
-            case 4: DrawTabSpawner(); break;
-            case 5: DrawTabWorldRecovery(); break;
-            case 6: DrawTabSettings(); break;
+            case 1: DrawTabModelChanger(); break;
+            case 2: DrawTabFunChaos(); break;
+            case 3: DrawTabVehicle(); break;
+            case 4: DrawTabWeapons(); break;
+            case 5: DrawTabTeleport(); break;
+            case 6: DrawTabSpawner(); break;
+            case 7: DrawTabWorldRecovery(); break;
+            case 8: DrawTabSettings(); break;
         }
         ImGui::EndChild();
 

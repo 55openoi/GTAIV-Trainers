@@ -107,6 +107,35 @@ bool InitGlobals() {
         ? ReadPtrFromInstr<uint8_t*>(pWepInfo, 12)
         : reinterpret_cast<uint8_t*>(g_Globals.base + rva_12059::CWeaponInfo_Array);
 
+    uintptr_t pPedPool = ScanModule(sig_12059::CPedPoolRef, g_ScanLimit);
+    g_Globals.pedPoolPtr = pPedPool
+        ? ReadPtrFromInstr<uintptr_t*>(pPedPool, 2)
+        : reinterpret_cast<uintptr_t*>(g_Globals.base + rva_12059::CPedPool);
+
+    uintptr_t pVehPool = ScanModule(sig_12059::CVehPoolRef, g_ScanLimit);
+    g_Globals.vehiclePoolPtr = pVehPool
+        ? ReadPtrFromInstr<uintptr_t*>(pVehPool, 2)
+        : reinterpret_cast<uintptr_t*>(g_Globals.base + rva_12059::CVehiclePool);
+
+    uintptr_t pCanFire = ScanModule(sig_12059::CanPlayerFire, g_ScanLimit);
+    g_Globals.canPlayerFire = pCanFire ? pCanFire : (g_Globals.base + rva_12059::CanPlayerFire);
+    if (pCanFire) {
+        int32_t disp = *reinterpret_cast<int32_t*>(pCanFire + 5);
+        g_Globals.canPlayerFireTrigger = pCanFire + 9 + disp;
+    } else {
+        g_Globals.canPlayerFireTrigger = g_Globals.base + rva_12059::CanPlayerFireTrigger;
+    }
+
+    uintptr_t pFireProc = ScanModule(sig_12059::FireGunProcessPed, g_ScanLimit);
+    g_Globals.fireGunProcessPed = pFireProc ? pFireProc : (g_Globals.base + rva_12059::CTaskSimpleFireGun_ProcessPed);
+
+    uintptr_t pFireTick = ScanModule(sig_12059::FireGunTick, g_ScanLimit);
+    g_Globals.fireGunTick = pFireTick ? pFireTick : (g_Globals.base + rva_12059::CTaskSimpleFireGun_Tick);
+
+    uintptr_t pDoFire = ScanModule(sig_12059::FireGunDoFire, g_ScanLimit);
+    g_Globals.fireGunDoFire = pDoFire ? pDoFire : (g_Globals.base + rva_12059::CTaskSimpleFireGun_DoFire);
+
+    g_Globals.poolGetHandle      = g_Globals.base + rva_12059::CPool_GetHandle;
     g_Globals.currentThreadPtr   = reinterpret_cast<uintptr_t*>(g_Globals.base + rva_12059::CTheScripts_CurThread);
     g_Globals.hasPlayerCheated   = reinterpret_cast<uint8_t*>(g_Globals.base + rva_12059::CCheat_HasPlayerCheated);
     g_Globals.processLineOfSight = g_Globals.base + 0x00653770;
@@ -151,23 +180,29 @@ uintptr_t GetLocalPlayerVehicle() {
     return *reinterpret_cast<uintptr_t*>(ped + off_12059::Ped_Vehicle);
 }
 
-bool RaycastFromCamera(float maxDist, Vec3& outHit) {
+bool GetCameraBasis(Vec3& outPos, Vec3& outFwd) {
     int32_t cam = 0;
     natives::GetGameCam(&cam);
     if (!cam) return false;
-    Vec3 camPos{}, camRot{};
-    natives::GetCamPos(cam, &camPos.x, &camPos.y, &camPos.z);
+    Vec3 camRot{};
+    natives::GetCamPos(cam, &outPos.x, &outPos.y, &outPos.z);
     natives::GetCamRot(cam, &camRot.x, &camRot.y, &camRot.z);
 
     constexpr float kDeg2Rad = 0.017453292519943295f;
     float pitch = camRot.x * kDeg2Rad;
     float yaw   = camRot.z * kDeg2Rad;
     float cp = std::cos(pitch);
-    Vec3 fwd{
+    outFwd = {
         -std::sin(yaw) * cp,
          std::cos(yaw) * cp,
          std::sin(pitch)
     };
+    return true;
+}
+
+bool RaycastFromCamera(float maxDist, Vec3& outHit) {
+    Vec3 camPos{}, fwd{};
+    if (!GetCameraBasis(camPos, fwd)) return false;
     Vec3 src{ camPos.x + fwd.x * 1.5f, camPos.y + fwd.y * 1.5f, camPos.z + fwd.z * 1.5f };
     Vec3 dst{ camPos.x + fwd.x * maxDist, camPos.y + fwd.y * maxDist, camPos.z + fwd.z * maxDist };
 

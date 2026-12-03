@@ -64,6 +64,22 @@ struct TrainerConfig {
     bool spawnVehGod = true;
     int  bodyguardWeaponId = 15; // M4
 
+    // Fun & Chaos (Single-Player)
+    bool riotMode = false;
+    bool riotIgnorePlayer = true;
+    bool hostilePeds = false;
+    bool superPunch = false;
+    bool forcefieldPush = false;
+    bool vortexPull = false;
+    bool vehicleCannon = false;
+    bool meteorRain = false;
+    bool zeroGravity = false;
+    bool drunkMode = false;
+    bool mobileRadio = false;
+    bool ragdollHotkey = false;
+    bool customFov = false;
+    float cameraFov = 55.0f;
+
     // Settings
     int  themeIdx = 0;
     int  languageIdx = 0; // 0 = 简体中文, 1 = English
@@ -81,6 +97,7 @@ struct LiveTelemetry {
     bool hasWaypoint = false;
     float wpX = 0.0f, wpY = 0.0f, wpZ = 0.0f;
     uint32_t currentEpisode = 0; // 0=IV, 1=TLAD, 2=TBoGT
+    uint32_t playerModelHash = 0;
     char statusToastZh[128] = "就绪 - 按 Insert 或 F4 开关菜单";
     char statusToastEn[128] = "Ready - Press Insert or F4 to toggle menu";
 
@@ -90,9 +107,17 @@ struct LiveTelemetry {
 extern TrainerConfig g_Config;
 extern LiveTelemetry g_Telemetry;
 
+using FireGunProcessPedFn = uint8_t(__thiscall*)(void* task, void* ped);
+using FireGunTickFn       = uint8_t(__thiscall*)(void* task, void* ped);
+extern FireGunProcessPedFn g_OrigFireGunProcessPed;
+extern FireGunTickFn       g_OrigFireGunTick;
+uint8_t __thiscall HookedFireGunProcessPed(void* task, void* ped);
+uint8_t __thiscall HookedFireGunTick(void* task, void* ped);
+
 void PushScriptAction(std::function<void()> fn);
 void QueueSpawnVehicle(uint32_t modelHash, const char* nameZh, const char* nameEn);
 void QueueSpawnBodyguard(uint32_t modelHash, uint32_t weaponId);
+void QueueChangePlayerModel(uint32_t modelHash, const char* labelZh, const char* labelEn);
 void QueueTeleport(float x, float y, float z, bool useGroundZ, const char* labelZh, const char* labelEn = nullptr);
 void QueueTeleportWaypoint();
 void QueueGiveAllWeapons();
@@ -103,6 +128,12 @@ void QueueClearCheatedFlag();
 void QueueFixAndCleanVehicle();
 void QueueRandomVehicleColor();
 void QueueExplodeNearbyVehicles();
+void QueueLaunchNearbyVehicles();
+void QueueRagdollNearbyPeds();
+void QueueDisarmNearbyPeds();
+void QueueExplodeNearbyHeads();
+void QueueAirstrikeAim();
+void QueueTeleportNearestPed();
 void QueueClearAreaPeds();
 void QueueSuicide();
 void QueueRefillHealthArmor();

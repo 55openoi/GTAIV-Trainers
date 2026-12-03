@@ -1,7 +1,7 @@
 #pragma once
 
-#define GTA4_TRAINER_VERSION   "v0.1.0Beta"
-#define GTA4_TRAINER_VERSION_W L"v0.1.0Beta"
+#define GTA4_TRAINER_VERSION   "v0.1.1Beta"
+#define GTA4_TRAINER_VERSION_W L"v0.1.1Beta"
 #define GTA4_GAME_VERSION      "1.2.0.59"
 #define GTA4_GAME_VERSION_W    L"1.2.0.59"
 
