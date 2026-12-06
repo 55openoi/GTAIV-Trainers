@@ -83,6 +83,9 @@ struct GameGlobals {
     uintptr_t fireGunProcessPed = 0;
     uintptr_t fireGunTick = 0;
     uintptr_t fireGunDoFire = 0;
+    uintptr_t pedGetPad = 0;
+    uintptr_t weaponFire = 0;
+    uintptr_t weaponGetMuzzlePos = 0;
     uintptr_t* pedPoolPtr = nullptr;
     uintptr_t* vehiclePoolPtr = nullptr;
 };
@@ -102,7 +105,7 @@ uintptr_t GetLocalPlayerInfo();
 uintptr_t GetLocalPlayerPed();
 uintptr_t GetLocalPlayerVehicle();
 bool GetCameraBasis(Vec3& outPos, Vec3& outFwd);
-bool RaycastFromCamera(float maxDist, Vec3& outHit);
+bool RaycastFromCamera(float maxDist, Vec3& outHit, float minStartDist = 1.5f);
 
 template <typename Callback>
 inline void ForEachPoolEntry(uintptr_t* poolPtrAddr, Callback&& fn) {

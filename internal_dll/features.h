@@ -107,10 +107,13 @@ struct LiveTelemetry {
 extern TrainerConfig g_Config;
 extern LiveTelemetry g_Telemetry;
 
+using CanPlayerFireFn     = uint8_t(__cdecl*)(int checkBoth);
 using FireGunProcessPedFn = uint8_t(__thiscall*)(void* task, void* ped);
 using FireGunTickFn       = uint8_t(__thiscall*)(void* task, void* ped);
+extern CanPlayerFireFn     g_OrigCanPlayerFire;
 extern FireGunProcessPedFn g_OrigFireGunProcessPed;
 extern FireGunTickFn       g_OrigFireGunTick;
+uint8_t __cdecl    HookedCanPlayerFire(int checkBoth);
 uint8_t __thiscall HookedFireGunProcessPed(void* task, void* ped);
 uint8_t __thiscall HookedFireGunTick(void* task, void* ped);
 

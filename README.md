@@ -1,7 +1,7 @@
-# GTA IV: The Complete Edition (`1.2.0.59`) Dual Trainer — `v0.1.1Beta`
+# GTA IV: The Complete Edition (`1.2.0.59`) Dual Trainer — `v0.1.2Beta`
 
 [![Build](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml/badge.svg)](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-v0.1.1Beta-blue)
+![Version](https://img.shields.io/badge/version-v0.1.2Beta-blue)
 ![Target](https://img.shields.io/badge/GTA%20IV-1.2.0.59%20Complete%20Edition-green)
 ![Language](https://img.shields.io/badge/UI-English%20%2F%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
@@ -54,7 +54,7 @@ A dual-mode GTA V Online-styled trainer suite built in C++20 & Dear ImGui for **
   2. **ASI Auto-Load**: Rename `GTAIV_OnlineMenu.dll` to `GTAIV_OnlineMenu.asi` and place it in `GTAIV\plugins\` alongside an ASI loader (`dinput8.dll`).
 - **In-Game Hotkeys**: Press `Insert` or `F4` to open/close the menu (`Esc` or window close button also closes). DirectInput mouse/keyboard input is blocked while open so camera movement won't fight the cursor.
 - **Internal Highlights (Offline Single-Player Only)**:
-  - **True On-Foot Rapid Fire**: Hooks `CTaskSimpleFireGun::ProcessPed` and `CTaskSimpleFireGun::vtable[19]` via MinHook alongside `CWeaponInfo` tuning, bypassing per-frame animation event limits and semi-auto burst caps so pistols, shotguns, rifles, and RPGs fire continuously on foot while holding trigger.
+  - **On-Foot Rapid Fire (WIP)**: Hooks `CanPlayerFire`, `CTaskSimpleFireGun::ProcessPed`, and `CTaskSimpleFireGun::Tick` (`vtable[19]`) via MinHook with a `CWeapon::Fire` crosshair fallback alongside `CWeaponInfo` tuning. (*v0.1.2Beta status: full-auto rifles/SMGs work on foot; pistols/Desert Eagle, shotguns, and RPGs remain under investigation.*)
   - **Full Player Model Changer (`Models`)**: Browse/search **684 unique ped models** extracted from `IV`, `TLAD`, and `TBoGT` `peds.ide`, automatically preserving weapons, ammo, health, and armor across swaps plus one-click restore to default episode protagonist (`player`).
   - **Single-Player Fun & Chaos (`Fun`)**: Includes **All-City Riot Mode** (NPC free-for-all street warfare with optional *Rioters Ignore Player*), Hostile Pedestrians, Super Punch / Explosive Melee, Push Forcefield, Black Hole Vortex, **Vehicle Cannon**, Meteor Rain, Zero Gravity, Drunk Camera, Mobile Radio on Foot, Ragdoll Hotkey `[B]`, Custom FOV slider, and one-click area chaos tools.
 - **Episode-Safe Spawner & Model Guards**: Includes **47 vehicles** and **684 peds** cross-checked against `IV`, `TLAD`, and `TBoGT` `.ide` files; guards unloaded DLC assets via `IS_MODEL_IN_CDIMAGE` + `IS_THIS_MODEL_A_VEHICLE` / `IS_THIS_MODEL_A_PED` before requesting models.
@@ -79,7 +79,7 @@ Outputs in `dist\`:
 - `dist\GTAIV_ExternalTrainer.exe`
 - `dist\GTAIV_OnlineMenu.dll`
 - `dist\GTAIV_Injector.exe`
-- `dist\GTAIV_Trainers_v0.1.1Beta.zip`
+- `dist\GTAIV_Trainers_v0.1.2Beta.zip`
 
 ---
 

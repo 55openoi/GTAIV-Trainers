@@ -26,6 +26,11 @@ DWORD WINAPI InitWorkerThread(LPVOID param) {
 
     // Small settle delay when loaded at startup alongside FusionFix
     Sleep(250);
+    // Re-scan globals once D3D9 device exists (ensures Arxan unpacking is finished)
+    if (!gta4::internal::InitGlobals()) {
+        FreeLibraryAndExitThread(self, 2);
+        return 2;
+    }
     if (!gta4::internal::InitOverlayHooks(self)) {
         FreeLibraryAndExitThread(self, 3);
         return 3;

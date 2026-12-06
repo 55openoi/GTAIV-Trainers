@@ -59,6 +59,9 @@ namespace rva_12059 {
     constexpr uint32_t CTaskSimpleFireGun_ProcessPed = 0x009C7270;
     constexpr uint32_t CTaskSimpleFireGun_Tick       = 0x009C75D0;
     constexpr uint32_t CTaskSimpleFireGun_DoFire     = 0x009C5A10;
+    constexpr uint32_t CPed_GetPad                   = 0x0062B350;
+    constexpr uint32_t CWeapon_Fire                  = 0x0075FE20;
+    constexpr uint32_t CWeapon_GetMuzzlePos          = 0x00762B10;
     constexpr uint32_t DriveBy_Update                = 0x0076B270;
 } // namespace rva_12059
 
@@ -81,6 +84,9 @@ namespace sig_12059 {
     constexpr const char* FireGunProcessPed     = "83 EC 08 55 56 57 8B 7C 24 18 8B F1 8D 8F B0 02 00 00";
     constexpr const char* FireGunTick           = "56 57 8B 7C 24 0C 8B F1 8D 8F B0 02 00 00 E8 ? ? ? ? 85 C0 74 41";
     constexpr const char* FireGunDoFire         = "55 8B EC 83 E4 F0 81 EC F8 00 00 00 56 8B 75 08 57 8B F9 8D 8E B0 02 00 00";
+    constexpr const char* CPedGetPad            = "80 B9 18 02 00 00 00 75 0D 80 B9 19 02 00 00 00 0F 85 ? ? ? ? 33 C0 C3";
+    constexpr const char* CWeaponFire           = "55 8B EC 83 E4 F0 83 EC 68 56 8B F1 57 FF 76 18 89 74 24 50";
+    constexpr const char* CWeaponGetMuzzlePos   = "55 8B EC 83 E4 F0 83 EC 18 56 8B 75 08 57 8B 7D 0C 89 4C 24 0C 8B 47 30";
 } // namespace sig_12059
 
 namespace off_12059 {
@@ -127,6 +133,7 @@ namespace off_12059 {
     constexpr uint32_t CWeapon_AmmoInClip         = 0x05C; // uint32_t
     constexpr uint32_t CWeapon_AmmoTotal          = 0x060; // uint32_t
     constexpr uint32_t Ped_Collider               = 0x7AC; // phConstrainedCollider*
+    constexpr uint32_t Ped_RagdollInst            = 0x7B4; // matches Entity_InstGta while ragdolling
     constexpr uint32_t Ped_RagdollStatus          = 0x7B8;
     constexpr uint32_t Ped_PedMoveBlendOnFoot     = 0xA80; // CPedMoveBlendOnFoot*
     constexpr uint32_t Ped_MaxHealth              = 0xA84;
@@ -203,10 +210,13 @@ namespace off_12059 {
     constexpr uint32_t CPool_EntrySize            = 0x00C;
 
     constexpr uint32_t FireGun_ShotsRemaining     = 0x040; // int16_t
+    constexpr uint32_t FireGun_AnimPtr            = 0x068; // crAnimation / CAnimBlender slot
     constexpr uint32_t FireGun_FirePhase          = 0x070; // float
     constexpr uint32_t FireGun_State              = 0x084; // int32_t (7 = end)
     constexpr uint32_t FireGun_AnimFlags          = 0x08C; // uint32_t (bit 0x200 = right-hand fire, 0x400 = left-hand)
     constexpr uint32_t FireGun_TaskFlags          = 0x090; // uint32_t
+    constexpr uint32_t Anim_CurrentPhase          = 0x04C; // float
+    constexpr uint32_t Anim_Speed                 = 0x054; // float
 } // namespace off_12059
 
 } // namespace gta4

@@ -137,6 +137,7 @@ bool HookUnique(void* target, void* detour, void** orig) {
         g_HookedTargets.insert(target);
         return true;
     }
+    WriteOverlayLog("MH_CreateHook failed target=%p status=%d", target, static_cast<int>(st));
     return false;
 }
 
@@ -664,26 +665,41 @@ bool InitOverlayHooks(HMODULE selfModule) {
         return false;
     }
 
+    bool hookScripts = false, hookCanFire = false, hookFireProc = false, hookFireTick = false;
     if (g_Globals.processScripts) {
-        HookUnique(reinterpret_cast<void*>(g_Globals.processScripts),
-                   reinterpret_cast<void*>(&HookedScriptsProcess),
-                   reinterpret_cast<void**>(&g_OrigScriptsProcess));
+        hookScripts = HookUnique(reinterpret_cast<void*>(g_Globals.processScripts),
+                                 reinterpret_cast<void*>(&HookedScriptsProcess),
+                                 reinterpret_cast<void**>(&g_OrigScriptsProcess));
+    }
+    if (g_Globals.canPlayerFire) {
+        hookCanFire = HookUnique(reinterpret_cast<void*>(g_Globals.canPlayerFire),
+                                 reinterpret_cast<void*>(&HookedCanPlayerFire),
+                                 reinterpret_cast<void**>(&g_OrigCanPlayerFire));
     }
     if (g_Globals.fireGunProcessPed) {
-        HookUnique(reinterpret_cast<void*>(g_Globals.fireGunProcessPed),
-                   reinterpret_cast<void*>(&HookedFireGunProcessPed),
-                   reinterpret_cast<void**>(&g_OrigFireGunProcessPed));
+        hookFireProc = HookUnique(reinterpret_cast<void*>(g_Globals.fireGunProcessPed),
+                                  reinterpret_cast<void*>(&HookedFireGunProcessPed),
+                                  reinterpret_cast<void**>(&g_OrigFireGunProcessPed));
     }
     if (g_Globals.fireGunTick) {
-        HookUnique(reinterpret_cast<void*>(g_Globals.fireGunTick),
-                   reinterpret_cast<void*>(&HookedFireGunTick),
-                   reinterpret_cast<void**>(&g_OrigFireGunTick));
+        hookFireTick = HookUnique(reinterpret_cast<void*>(g_Globals.fireGunTick),
+                                  reinterpret_cast<void*>(&HookedFireGunTick),
+                                  reinterpret_cast<void**>(&g_OrigFireGunTick));
     }
     ProbeDirectInputHooks();
     AttachDeviceHooks(dev);
 
-    bool ok = (MH_EnableHook(MH_ALL_HOOKS) == MH_OK);
-    WriteOverlayLog("InitOverlayHooks ok=%d dev=%p processScripts=%p", ok ? 1 : 0, dev, reinterpret_cast<void*>(g_Globals.processScripts));
+    MH_STATUS enSt = MH_EnableHook(MH_ALL_HOOKS);
+    bool ok = (enSt == MH_OK);
+    WriteOverlayLog(
+        "InitOverlayHooks ok=%d(st=%d) dev=%p scripts=%p(%d) canFire=%p(%d) fireProc=%p(%d) fireTick=%p(%d) doFire=%p wepFire=%p",
+        ok ? 1 : 0, static_cast<int>(enSt), dev,
+        reinterpret_cast<void*>(g_Globals.processScripts), hookScripts ? 1 : 0,
+        reinterpret_cast<void*>(g_Globals.canPlayerFire), hookCanFire ? 1 : 0,
+        reinterpret_cast<void*>(g_Globals.fireGunProcessPed), hookFireProc ? 1 : 0,
+        reinterpret_cast<void*>(g_Globals.fireGunTick), hookFireTick ? 1 : 0,
+        reinterpret_cast<void*>(g_Globals.fireGunDoFire),
+        reinterpret_cast<void*>(g_Globals.weaponFire));
     return ok;
 }
 

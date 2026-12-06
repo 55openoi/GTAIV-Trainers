@@ -1,14 +1,14 @@
-# GTA IV: The Complete Edition (`1.2.0.59`) 双模式修改器 — `v0.1.1Beta`
+# GTA IV: The Complete Edition (`1.2.0.59`) 双模式修改器 — `v0.1.2Beta`
 
 [![Build](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml/badge.svg)](https://github.com/55openoi/GTAIV-Trainers/actions/workflows/build.yml)
-![Version](https://img.shields.io/badge/version-v0.1.1Beta-blue)
+![Version](https://img.shields.io/badge/version-v0.1.2Beta-blue)
 ![Target](https://img.shields.io/badge/GTA%20IV-1.2.0.59%20Complete%20Edition-green)
 ![Language](https://img.shields.io/badge/UI-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%2F%20English-orange)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [免责声明全文](DISCLAIMER.md)
 
-专为 **Steam / Rockstar 正版 GTA IV: The Complete Edition (`1.2.0.59`)** 打造的 C++20 + Dear ImGui 双模式修改器（当前版本 `v0.1.1Beta`），界面参照 GTA V Online 风格，支持原生 **DirectX 9** 与 **FusionFix + DXVK (Vulkan)**，并内置**简体中文 / English 实时一键切换**。
+专为 **Steam / Rockstar 正版 GTA IV: The Complete Edition (`1.2.0.59`)** 打造的 C++20 + Dear ImGui 双模式修改器（当前版本 `v0.1.2Beta`），界面参照 GTA V Online 风格，支持原生 **DirectX 9** 与 **FusionFix + DXVK (Vulkan)**，并内置**简体中文 / English 实时一键切换**。
 
 > **重要提示**：本项目**仅限单机线下模式与逆向研究学习使用**，严禁用于任何联机多人环境。本项目代码与文档包含 **AI 辅助生成**及 **AI 自动翻译**内容，下载或使用前请完整阅读下方[免责声明](#四免责声明与使用条款)。
 
@@ -54,7 +54,7 @@
   2. **ASI 自动加载**：把 `GTAIV_OnlineMenu.dll` 改名为 `GTAIV_OnlineMenu.asi` 放入游戏目录 `GTAIV\plugins\`（配合 ASI Loader / `dinput8.dll`）。
 - **菜单热键**：默认隐藏不影响操作，游戏内按 `Insert` 或 `F4` 开关菜单（按 `Esc` 或关闭按钮也可关闭），菜单开启时自动拦截游戏 `DirectInput8` 鼠标与键盘防止视角乱转。
 - **核心亮点（单机专属）**：
-  - **真·超级射速 (`Rapid Fire`)**：同时修改 `CWeaponInfo` 与挂钩 `CTaskSimpleFireGun::ProcessPed` / `Tick`，摆脱原生动画事件帧上限与半自动单发限制，步行站立/瞄准/持手枪/霰弹/RPG 均可按住左键持续超高频连发。
+  - **徒步超级射速 (`Rapid Fire`, 持续完善中)**：同时调整 `CWeaponInfo`、通过 MinHook 挂钩 `CanPlayerFire` / `CTaskSimpleFireGun::ProcessPed` / `Tick`，并在脚本帧增加相机准星射线 `CWeapon::Fire` 直发兜底。（*`v0.1.2Beta` 现状：步枪/冲锋枪等全自动武器徒步有效，手枪/沙鹰、霰弹枪与 RPG 仍在继续排查修复中*）
   - **人物模型替换 (`Models`)**：收录 **IV + TLAD + TBoGT 共 684 款角色/NPC 模型**（分类筛选 + 搜索 + 章节安全过滤），一键变身并自动保留所有武器、弹药、血量与护甲，支持一键还原章节默认主角 (`player`)。
   - **趣味混乱 (`Fun`)**：提供纯单机娱乐功能——**全城暴乱（NPC 互殴火拼 + 可选不打玩家）**、全城追杀玩家、超级拳击 / 爆炸近战、斥力排斥场、黑洞引力漩涡、**发射载具炮弹**、天降爆破雨、月球零重力、醉酒视野、步行随身电台、`[B]` 一键布娃娃倒地、自定义 FOV 及一键全城爆破/飞车/缴械/爆头/空袭。
 - **防崩溃与日志**：
@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean -Strict -Package
 - `dist\GTAIV_ExternalTrainer.exe`
 - `dist\GTAIV_OnlineMenu.dll`
 - `dist\GTAIV_Injector.exe`
-- `dist\GTAIV_Trainers_v0.1.1Beta.zip`
+- `dist\GTAIV_Trainers_v0.1.2Beta.zip`
 
 ---
 

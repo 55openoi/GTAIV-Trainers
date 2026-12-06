@@ -135,6 +135,15 @@ bool InitGlobals() {
     uintptr_t pDoFire = ScanModule(sig_12059::FireGunDoFire, g_ScanLimit);
     g_Globals.fireGunDoFire = pDoFire ? pDoFire : (g_Globals.base + rva_12059::CTaskSimpleFireGun_DoFire);
 
+    uintptr_t pPedGetPad = ScanModule(sig_12059::CPedGetPad, g_ScanLimit);
+    g_Globals.pedGetPad = pPedGetPad ? pPedGetPad : (g_Globals.base + rva_12059::CPed_GetPad);
+
+    uintptr_t pWepFire = ScanModule(sig_12059::CWeaponFire, g_ScanLimit);
+    g_Globals.weaponFire = pWepFire ? pWepFire : (g_Globals.base + rva_12059::CWeapon_Fire);
+
+    uintptr_t pMuzzlePos = ScanModule(sig_12059::CWeaponGetMuzzlePos, g_ScanLimit);
+    g_Globals.weaponGetMuzzlePos = pMuzzlePos ? pMuzzlePos : (g_Globals.base + rva_12059::CWeapon_GetMuzzlePos);
+
     g_Globals.poolGetHandle      = g_Globals.base + rva_12059::CPool_GetHandle;
     g_Globals.currentThreadPtr   = reinterpret_cast<uintptr_t*>(g_Globals.base + rva_12059::CTheScripts_CurThread);
     g_Globals.hasPlayerCheated   = reinterpret_cast<uint8_t*>(g_Globals.base + rva_12059::CCheat_HasPlayerCheated);
@@ -200,10 +209,10 @@ bool GetCameraBasis(Vec3& outPos, Vec3& outFwd) {
     return true;
 }
 
-bool RaycastFromCamera(float maxDist, Vec3& outHit) {
+bool RaycastFromCamera(float maxDist, Vec3& outHit, float minStartDist) {
     Vec3 camPos{}, fwd{};
     if (!GetCameraBasis(camPos, fwd)) return false;
-    Vec3 src{ camPos.x + fwd.x * 1.5f, camPos.y + fwd.y * 1.5f, camPos.z + fwd.z * 1.5f };
+    Vec3 src{ camPos.x + fwd.x * minStartDist, camPos.y + fwd.y * minStartDist, camPos.z + fwd.z * minStartDist };
     Vec3 dst{ camPos.x + fwd.x * maxDist, camPos.y + fwd.y * maxDist, camPos.z + fwd.z * maxDist };
 
     using LosFn = uint32_t(__cdecl*)(Vec3*, Vec3*, uint32_t*, tLineOfSightResults*, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);

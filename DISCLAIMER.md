@@ -1,4 +1,4 @@
-# Legal Disclaimer & Terms of Use (`v0.1.1Beta`)
+# Legal Disclaimer & Terms of Use (`v0.1.2Beta`)
 
 [English](#english) | [简体中文](#简体中文)
 
@@ -8,7 +8,7 @@
 ## English
 
 ### 1. Educational, Research & Offline Single-Player Use Only
-This project (**GTA IV Dual Trainer**, version `v0.1.1Beta`) is an open-source, unofficial memory inspection and modding utility developed strictly for **educational reverse-engineering research, accessibility, and personal offline single-player entertainment** in *Grand Theft Auto IV: The Complete Edition (`1.2.0.59`)*.
+This project (**GTA IV Dual Trainer**, version `v0.1.2Beta`) is an open-source, unofficial memory inspection and modding utility developed strictly for **educational reverse-engineering research, accessibility, and personal offline single-player entertainment** in *Grand Theft Auto IV: The Complete Edition (`1.2.0.59`)*.
 
 - You **MUST NOT** use this software in any online, multiplayer, co-op, or competitive environment, nor for griefing, harassment, gaining unfair advantages over other players, or bypassing third-party anti-cheat systems.
 - The authors and contributors strongly condemn malicious cheating in multiplayer environments and assume no responsibility for user misuse.
@@ -47,7 +47,7 @@ Bilingual user-interface strings (`English` / `简体中文`), documentation (`R
 ## 简体中文
 
 ### 1. 仅限学习研究与单机线下娱乐
-本项目（**GTA IV 双模式修改器**，版本 `v0.1.1Beta`）为开源、非官方的独立辅助与内存机制学习工具，仅面向 **《侠盗猎车手 IV：完整版》(Grand Theft Auto IV: The Complete Edition `1.2.0.59`)** 的 **个人单机线下模式** 与逆向技术研究。
+本项目（**GTA IV 双模式修改器**，版本 `v0.1.2Beta`）为开源、非官方的独立辅助与内存机制学习工具，仅面向 **《侠盗猎车手 IV：完整版》(Grand Theft Auto IV: The Complete Edition `1.2.0.59`)** 的 **个人单机线下模式** 与逆向技术研究。
 
 - **严禁**将本修改器及配套注入器用于任何在线联机、多人对战、合作会话、恶意骚扰他人、破坏联机公平性或绕过反作弊保护。
 - 作者与贡献者不支持亦不鼓励任何联机作弊行为，因违规使用产生的一切后果由使用者自行承担。

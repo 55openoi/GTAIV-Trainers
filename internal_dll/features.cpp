@@ -19,6 +19,7 @@ namespace gta4::internal {
 
 TrainerConfig g_Config{};
 LiveTelemetry g_Telemetry{};
+CanPlayerFireFn     g_OrigCanPlayerFire     = nullptr;
 FireGunProcessPedFn g_OrigFireGunProcessPed = nullptr;
 FireGunTickFn       g_OrigFireGunTick       = nullptr;
 
@@ -108,6 +109,7 @@ uint64_t g_LastRapidBurstQpc = 0;
 uint64_t g_QpcFreq = 0;
 bool g_LoggedProcessPedFire = false;
 bool g_LoggedTickFire = false;
+bool g_LoggedDirectFire = false;
 std::mutex g_FeatureLogMutex;
 
 void WriteFeatureLog(const char* fmt, ...) {
@@ -616,6 +618,18 @@ bool IsPlayerHoldingFireTrigger() {
     if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0) {
         return true;
     }
+    uintptr_t playerPed = GetLocalPlayerPed();
+    if (playerPed && g_Globals.pedGetPad) {
+        using GetPadFn = uintptr_t(__thiscall*)(uintptr_t);
+        uintptr_t pad = reinterpret_cast<GetPadFn>(g_Globals.pedGetPad)(playerPed);
+        if (pad) {
+            uint8_t atk = *reinterpret_cast<const uint8_t*>(pad + 0x26DEu) ^
+                          *reinterpret_cast<const uint8_t*>(pad + 0x26DCu);
+            if (atk > 0x7Fu) {
+                return true;
+            }
+        }
+    }
     if (g_Globals.canPlayerFireTrigger) {
         using TriggerFn = uint8_t(__cdecl*)(int);
         auto fn = reinterpret_cast<TriggerFn>(g_Globals.canPlayerFireTrigger);
@@ -624,6 +638,105 @@ bool IsPlayerHoldingFireTrigger() {
         }
     }
     return false;
+}
+
+uint64_t GetQpcNow(uint64_t& outFreq) {
+    if (g_QpcFreq == 0) {
+        LARGE_INTEGER freq{};
+        QueryPerformanceFrequency(&freq);
+        g_QpcFreq = static_cast<uint64_t>(freq.QuadPart > 0 ? freq.QuadPart : 1000);
+    }
+    outFreq = g_QpcFreq;
+    LARGE_INTEGER nowQpc{};
+    QueryPerformanceCounter(&nowQpc);
+    return static_cast<uint64_t>(nowQpc.QuadPart);
+}
+
+bool FireWeaponDirectShot(uintptr_t playerPed, uintptr_t curWep, uintptr_t infoAddr) {
+    if (!g_Globals.weaponFire || !playerPed || !curWep || !infoAddr) return false;
+
+    uintptr_t wepObj = *reinterpret_cast<uintptr_t*>(playerPed + off_12059::Ped_WeaponData + off_12059::PedWeapons_WeaponObject);
+    const Matrix34* wepMat = wepObj
+        ? *reinterpret_cast<const Matrix34* const*>(wepObj + off_12059::Entity_Matrix)
+        : nullptr;
+    const Matrix34* pedMat = *reinterpret_cast<const Matrix34* const*>(playerPed + off_12059::Entity_Matrix);
+    const Matrix34* useMat = wepMat ? wepMat : pedMat;
+    if (!useMat) return false;
+
+    alignas(16) float muzzle[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    if (wepMat && g_Globals.weaponGetMuzzlePos) {
+        using GetMuzzleFn = void*(__thiscall*)(uintptr_t weapon, float* outVec4, const Matrix34* mat, int boneIdx);
+        reinterpret_cast<GetMuzzleFn>(g_Globals.weaponGetMuzzlePos)(curWep, muzzle, wepMat, 3);
+        muzzle[3] = 1.0f;
+    } else {
+        muzzle[0] = useMat->pos[0] + useMat->at[0] * 0.45f;
+        muzzle[1] = useMat->pos[1] + useMat->at[1] * 0.45f;
+        muzzle[2] = useMat->pos[2] + useMat->at[2] * 0.45f + (wepMat ? 0.0f : 0.50f);
+    }
+
+    float range = *reinterpret_cast<const float*>(infoAddr + off_12059::WeaponInfo_Range);
+    if (!(range > 10.0f && range <= 500.0f)) range = 120.0f;
+
+    alignas(16) float target[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    Vec3 camPos{}, camFwd{};
+    if (GetCameraBasis(camPos, camFwd)) {
+        float pedCamDist = 1.5f;
+        if (pedMat) {
+            float pdx = pedMat->pos[0] - camPos.x;
+            float pdy = pedMat->pos[1] - camPos.y;
+            float pdz = pedMat->pos[2] - camPos.z;
+            pedCamDist = std::sqrt(pdx * pdx + pdy * pdy + pdz * pdz);
+        }
+        float startDist = std::clamp(pedCamDist + 0.55f, 1.2f, 12.0f);
+        Vec3 aimPt{ camPos.x + camFwd.x * range, camPos.y + camFwd.y * range, camPos.z + camFwd.z * range };
+        Vec3 hit{};
+        if (RaycastFromCamera(range, hit, startDist)) {
+            float hdx = hit.x - muzzle[0];
+            float hdy = hit.y - muzzle[1];
+            float hdz = hit.z - muzzle[2];
+            if ((hdx * camFwd.x + hdy * camFwd.y + hdz * camFwd.z) > 0.75f) {
+                aimPt = hit;
+            }
+        }
+        float dx = aimPt.x - muzzle[0];
+        float dy = aimPt.y - muzzle[1];
+        float dz = aimPt.z - muzzle[2];
+        float len = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (len > 0.05f) {
+            float scale = range / len;
+            target[0] = muzzle[0] + dx * scale;
+            target[1] = muzzle[1] + dy * scale;
+            target[2] = muzzle[2] + dz * scale;
+        } else {
+            target[0] = muzzle[0] + camFwd.x * range;
+            target[1] = muzzle[1] + camFwd.y * range;
+            target[2] = muzzle[2] + camFwd.z * range;
+        }
+    } else {
+        target[0] = muzzle[0] + useMat->at[0] * range;
+        target[1] = muzzle[1] + useMat->at[1] * range;
+        target[2] = muzzle[2] + useMat->at[2] * range;
+    }
+
+    using WeaponFireFn = uint8_t(__thiscall*)(
+        uintptr_t weapon,
+        uintptr_t shooterPed,
+        const Matrix34* weaponMatrix,
+        const float* muzzlePos4,
+        const float* targetPos4,
+        uint32_t allowCooldownFire,
+        void* targetEntity,
+        uint32_t arg7,
+        uint32_t arg8,
+        float rangeOverride);
+    auto fireFn = reinterpret_cast<WeaponFireFn>(g_Globals.weaponFire);
+    uint8_t fired = fireFn(curWep, playerPed, useMat, muzzle, target, 1u, nullptr, 0u, 0u, -1.0f);
+    *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_NextShotTimeMs) = 0u;
+    *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_State) = 0u;
+    if (fired) {
+        g_LastRapidFireShotTick = GetTickCount();
+    }
+    return fired != 0;
 }
 
 bool PrepareWeaponForRapidShot(uintptr_t playerPed, uintptr_t& outCurWep, uint32_t& outFireType, uintptr_t& outInfoAddr) {
@@ -1045,22 +1158,16 @@ void ExecuteRapidBurstIfReady(void* task, void* ped, uintptr_t playerPed, bool f
         WriteFeatureLog("RapidFire ProcessPed hook active: state=%d fireType=%u animFlags=0x%X", state, fireType, animFlags);
     }
 
-    // Deduplicate when both ProcessPed and Tick run on the same physics tick (~0.1ms apart).
-    if (g_QpcFreq == 0) {
-        LARGE_INTEGER freq{};
-        QueryPerformanceFrequency(&freq);
-        g_QpcFreq = static_cast<uint64_t>(freq.QuadPart > 0 ? freq.QuadPart : 1000);
-    }
-    LARGE_INTEGER nowQpc{};
-    QueryPerformanceCounter(&nowQpc);
-    uint64_t nowTicks = static_cast<uint64_t>(nowQpc.QuadPart);
-    uint64_t minGap = std::max<uint64_t>(1, g_QpcFreq / 250); // ~4ms guard
+    // Deduplicate across ProcessPed, Tick, and OnScriptTick direct fallback.
+    uint64_t freq = 1000;
+    uint64_t nowTicks = GetQpcNow(freq);
+    uint64_t minGap = std::max<uint64_t>(1, freq / ((fireType == 1u) ? 90u : 11u));
     if (g_LastRapidBurstQpc != 0 && (nowTicks - g_LastRapidBurstQpc) < minGap) {
         return;
     }
     g_LastRapidBurstQpc = nowTicks;
 
-    int targetPerTick = (fireType == 1u) ? 3 : 1; // 3 rounds/tick for bullet weapons, 1/tick for projectiles
+    int targetPerTick = (fireType == 1u) ? 2 : 1; // 2 rounds/tick for bullet weapons, 1/tick for projectiles
     int extraShots = (fromTickHook && (animFlags & 0x200u)) ? (targetPerTick - 1) : targetPerTick;
 
     using DoFireFn = void(__thiscall*)(void*, void*, int);
@@ -1068,22 +1175,85 @@ void ExecuteRapidBurstIfReady(void* task, void* ped, uintptr_t playerPed, bool f
     for (int i = 0; i < extraShots; ++i) {
         if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) break;
         doFire(task, ped, 0);
-        g_LastRapidFireShotTick = GetTickCount();
-        *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_NextShotTimeMs) = 0u;
-        *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_State) = 0u;
+        uint32_t postState = *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_State);
+        if (postState == 0u) {
+            FireWeaponDirectShot(playerPed, curWep, infoAddr);
+        } else {
+            g_LastRapidFireShotTick = GetTickCount();
+            *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_NextShotTimeMs) = 0u;
+            *reinterpret_cast<uint32_t*>(curWep + off_12059::CWeapon_State) = 0u;
+        }
+    }
+}
+
+void RunOnFootRapidFireFallback(uintptr_t playerPed, int32_t pedHandle) {
+    if (!g_Config.rapidFire || !playerPed || !pedHandle) return;
+
+    uint32_t flags3 = *reinterpret_cast<const uint32_t*>(playerPed + off_12059::Ped_Flags3);
+    if ((flags3 & 0x4u) != 0 || natives::IsCharInAnyCar(pedHandle)) return;
+
+    uintptr_t instGta = *reinterpret_cast<const uintptr_t*>(playerPed + off_12059::Entity_InstGta);
+    uintptr_t ragInst = *reinterpret_cast<const uintptr_t*>(playerPed + off_12059::Ped_RagdollInst);
+    if (instGta != 0 && instGta == ragInst) return; // Ragdoll uses engine path
+
+    float hp = *reinterpret_cast<const float*>(playerPed + off_12059::Physical_Health);
+    if (hp <= 10.0f || !IsPlayerHoldingFireTrigger()) return;
+
+    uintptr_t curWep = 0, infoAddr = 0;
+    uint32_t fireType = 0;
+    if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) return;
+
+    uint64_t freq = 1000;
+    uint64_t nowTicks = GetQpcNow(freq);
+    uint64_t minGap = std::max<uint64_t>(1, freq / ((fireType == 1u) ? 75u : 11u));
+    if (g_LastRapidBurstQpc != 0 && (nowTicks - g_LastRapidBurstQpc) < minGap) {
+        return;
+    }
+    g_LastRapidBurstQpc = nowTicks;
+
+    if (!g_LoggedDirectFire) {
+        g_LoggedDirectFire = true;
+        WriteFeatureLog("RapidFire Direct OnScriptTick active: fireType=%u", fireType);
+    }
+
+    int count = (fireType == 1u) ? 2 : 1;
+    for (int i = 0; i < count; ++i) {
+        if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) break;
+        FireWeaponDirectShot(playerPed, curWep, infoAddr);
     }
 }
 } // namespace
+
+uint8_t __cdecl HookedCanPlayerFire(int checkBoth) {
+    uint8_t orig = g_OrigCanPlayerFire ? g_OrigCanPlayerFire(checkBoth) : 0;
+    if (orig != 0 || !g_Config.rapidFire) {
+        return orig;
+    }
+    uintptr_t playerPed = GetLocalPlayerPed();
+    if (!playerPed) return 0;
+    uint32_t flags3 = *reinterpret_cast<const uint32_t*>(playerPed + off_12059::Ped_Flags3);
+    if ((flags3 & 0x4u) != 0) return 0;
+    float hp = *reinterpret_cast<const float*>(playerPed + off_12059::Physical_Health);
+    if (hp <= 10.0f) return 0;
+    uintptr_t curWep = 0, infoAddr = 0;
+    uint32_t fireType = 0;
+    if (IsPlayerHoldingFireTrigger() && PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) {
+        return 1;
+    }
+    return 0;
+}
 
 uint8_t __thiscall HookedFireGunProcessPed(void* task, void* ped) {
     uintptr_t playerPed = GetLocalPlayerPed();
     bool isPlayer = (g_Config.rapidFire && task && ped && playerPed &&
                      reinterpret_cast<uintptr_t>(ped) == playerPed);
+    bool firingHeld = false;
     if (isPlayer) {
         auto* pShots = reinterpret_cast<int16_t*>(reinterpret_cast<uintptr_t>(task) + off_12059::FireGun_ShotsRemaining);
         uintptr_t curWep = 0, infoAddr = 0;
         uint32_t fireType = 0;
-        if (IsPlayerHoldingFireTrigger() && PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) {
+        firingHeld = IsPlayerHoldingFireTrigger() && PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr);
+        if (firingHeld) {
             if (*pShots <= 1) {
                 *pShots = 10;
             }
@@ -1095,8 +1265,18 @@ uint8_t __thiscall HookedFireGunProcessPed(void* task, void* ped) {
         }
     }
     uint8_t ret = g_OrigFireGunProcessPed ? g_OrigFireGunProcessPed(task, ped) : 1;
-    if (isPlayer && ret == 0) {
-        ExecuteRapidBurstIfReady(task, ped, playerPed, false);
+    if (isPlayer && firingHeld) {
+        // Re-apply after State 0 FireGun_InitAnim overwrites FirePhase/ShotsRemaining/anim speed
+        auto* pShots = reinterpret_cast<int16_t*>(reinterpret_cast<uintptr_t>(task) + off_12059::FireGun_ShotsRemaining);
+        if (*pShots <= 1) *pShots = 10;
+        *reinterpret_cast<float*>(reinterpret_cast<uintptr_t>(task) + off_12059::FireGun_FirePhase) = 0.0f;
+        uintptr_t anim = *reinterpret_cast<const uintptr_t*>(reinterpret_cast<uintptr_t>(task) + off_12059::FireGun_AnimPtr);
+        if (anim) {
+            *reinterpret_cast<float*>(anim + off_12059::Anim_Speed) = 100.0f;
+        }
+        if (ret == 0) {
+            ExecuteRapidBurstIfReady(task, ped, playerPed, false);
+        }
     }
     return ret;
 }
@@ -1691,6 +1871,7 @@ void OnScriptTick() {
         // 5. Weapons
         natives::SetPlayerFastReload(pid, g_Config.fastReload);
         ApplyWeaponTuning(playerPed);
+        RunOnFootRapidFireFallback(playerPed, pedHandle);
         bool shotActive = natives::IsCharShooting(pedHandle) ||
                           (g_Config.rapidFire && (GetTickCount() - g_LastRapidFireShotTick) < 40);
         if ((g_Config.explosiveAmmo || g_Config.fireAmmo || g_Config.teleportGun) && shotActive) {
