@@ -145,7 +145,7 @@ $extSources = @(
 if ($LASTEXITCODE -ne 0) { throw "Failed compiling GTAIV_ExternalTrainer.exe" }
 
 if ($Package) {
-    $zipPath = Join-Path $dist 'GTAIV_Trainers_v0.1.2Beta.zip'
+    $zipPath = Join-Path $dist 'GTAIV_Trainers_v0.1.3Beta.zip'
     Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
     $pkgItems = @(
         (Join-Path $dist 'GTAIV_ExternalTrainer.exe'),

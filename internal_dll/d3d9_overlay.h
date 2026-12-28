@@ -10,5 +10,6 @@ bool IsUnloadRequested();
 bool IsOverlayMenuOpen();
 void SetOverlayMenuOpen(bool open);
 void PollOverlayHotkey();
+void WriteOverlayLog(const char* fmt, ...);
 
 } // namespace gta4::internal

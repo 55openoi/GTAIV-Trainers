@@ -109,35 +109,14 @@ uint64_t g_LastRapidBurstQpc = 0;
 uint64_t g_QpcFreq = 0;
 bool g_LoggedProcessPedFire = false;
 bool g_LoggedTickFire = false;
-bool g_LoggedDirectFire = false;
-std::mutex g_FeatureLogMutex;
 
 void WriteFeatureLog(const char* fmt, ...) {
-    std::lock_guard<std::mutex> lock(g_FeatureLogMutex);
-    wchar_t tempDir[MAX_PATH] = {};
-    DWORD len = GetTempPathW(MAX_PATH, tempDir);
-    if (len == 0 || len >= MAX_PATH) return;
-    std::wstring path(tempDir, len);
-    if (!path.empty() && path.back() != L'\\') path.push_back(L'\\');
-    path += L"GTAIV_OnlineMenu.log";
-    HANDLE hFile = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (hFile == INVALID_HANDLE_VALUE) return;
-
     char msg[512] = {};
     va_list args;
     va_start(args, fmt);
     std::vsnprintf(msg, sizeof(msg), fmt, args);
     va_end(args);
-
-    SYSTEMTIME st{};
-    GetLocalTime(&st);
-    char line[600] = {};
-    int n = std::snprintf(line, sizeof(line), "[%02u:%02u:%02u] [Feat] %s\r\n", st.wHour, st.wMinute, st.wSecond, msg);
-    if (n > 0) {
-        DWORD written = 0;
-        WriteFile(hFile, line, static_cast<DWORD>(n), &written, nullptr);
-    }
-    CloseHandle(hFile);
+    WriteOverlayLog("[Feat] %s", msg);
 }
 
 int32_t RandomCarColorIndex() {
@@ -630,13 +609,6 @@ bool IsPlayerHoldingFireTrigger() {
             }
         }
     }
-    if (g_Globals.canPlayerFireTrigger) {
-        using TriggerFn = uint8_t(__cdecl*)(int);
-        auto fn = reinterpret_cast<TriggerFn>(g_Globals.canPlayerFireTrigger);
-        if (fn(1) != 0 || fn(0) != 0) {
-            return true;
-        }
-    }
     return false;
 }
 
@@ -743,7 +715,7 @@ bool PrepareWeaponForRapidShot(uintptr_t playerPed, uintptr_t& outCurWep, uint32
     outCurWep = 0;
     outFireType = 0;
     outInfoAddr = 0;
-    if (!playerPed || !g_Globals.weaponInfoArray) return false;
+    if (!playerPed) return false;
 
     uint32_t slot = 0;
     uintptr_t slotPtr = 0;
@@ -753,21 +725,30 @@ bool PrepareWeaponForRapidShot(uintptr_t playerPed, uintptr_t& outCurWep, uint32
     uint32_t wType = *reinterpret_cast<uint32_t*>(outCurWep + off_12059::CWeapon_Type);
     if (wType == 0 || wType >= 60) return false;
 
-    outInfoAddr = reinterpret_cast<uintptr_t>(g_Globals.weaponInfoArray) +
-                  static_cast<uintptr_t>(wType) * off_12059::WeaponInfo_Stride;
-    uint32_t flags = *reinterpret_cast<uint32_t*>(outInfoAddr + off_12059::WeaponInfo_Flags);
-    if ((flags & 0x20u) == 0u) return false; // Non-gun (melee/thrown)
+    uintptr_t infoBase = reinterpret_cast<uintptr_t>(g_Globals.weaponInfoArray);
+    if (!infoBase && g_Globals.base) {
+        infoBase = g_Globals.base + rva_12059::CWeaponInfo_Array;
+    }
+    if (!infoBase) return false;
 
-    outFireType = *reinterpret_cast<uint32_t*>(outInfoAddr + off_12059::WeaponInfo_FireType);
+    outInfoAddr = infoBase + static_cast<uintptr_t>(wType) * off_12059::WeaponInfo_Stride;
+    uint32_t flags = *reinterpret_cast<const uint32_t*>(outInfoAddr + off_12059::WeaponInfo_Flags);
+    const bool isGunSlot = (slot >= 2u && slot <= 7u);
+    if ((flags & 0x20u) == 0u && !isGunSlot) return false; // Non-gun (melee/thrown)
+
+    outFireType = *reinterpret_cast<const uint32_t*>(outInfoAddr + off_12059::WeaponInfo_FireType);
+    if (outFireType == 0u) {
+        outFireType = (slot == 7u) ? 3u : 1u;
+    }
     uint32_t* pClip      = reinterpret_cast<uint32_t*>(outCurWep + off_12059::CWeapon_AmmoInClip);
     uint32_t* pTotalAmmo = reinterpret_cast<uint32_t*>(outCurWep + off_12059::CWeapon_AmmoTotal);
     uint32_t* pState     = reinterpret_cast<uint32_t*>(outCurWep + off_12059::CWeapon_State);
     uint32_t* pNextShot  = reinterpret_cast<uint32_t*>(outCurWep + off_12059::CWeapon_NextShotTimeMs);
-    uint16_t  clipSize   = *reinterpret_cast<uint16_t*>(outInfoAddr + off_12059::WeaponInfo_ClipSize);
+    uint16_t  clipSize   = *reinterpret_cast<const uint16_t*>(outInfoAddr + off_12059::WeaponInfo_ClipSize);
 
     if (g_Config.infAmmo && *pClip == 0) {
         *pClip = std::max<uint16_t>(clipSize, 1);
-    } else if (g_Config.noReload && *pClip == 0 && *pTotalAmmo > 0) {
+    } else if ((g_Config.noReload || g_Config.rapidFire) && *pClip == 0 && *pTotalAmmo > 0) {
         *pClip = std::min<uint32_t>(*pTotalAmmo, std::max<uint16_t>(clipSize, 1));
     }
 
@@ -1189,19 +1170,59 @@ void ExecuteRapidBurstIfReady(void* task, void* ped, uintptr_t playerPed, bool f
 void RunOnFootRapidFireFallback(uintptr_t playerPed, int32_t pedHandle) {
     if (!g_Config.rapidFire || !playerPed || !pedHandle) return;
 
+    static uint32_t s_LastDiagTick = 0;
+    static int s_DiagCount = 0;
+    auto logDiagOnce = [&](const char* reason) {
+        uint32_t now = GetTickCount();
+        if (s_DiagCount < 12 && (now - s_LastDiagTick) > 1500 &&
+            (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0 && !IsOverlayMenuOpen()) {
+            s_LastDiagTick = now;
+            ++s_DiagCount;
+            uint32_t slot = 0;
+            uintptr_t slotPtr = 0;
+            uintptr_t cw = ResolveActiveCWeapon(playerPed, slot, slotPtr);
+            uint32_t wt = cw ? *reinterpret_cast<const uint32_t*>(cw + off_12059::CWeapon_Type) : 0;
+            uint32_t clip = cw ? *reinterpret_cast<const uint32_t*>(cw + off_12059::CWeapon_AmmoInClip) : 0;
+            uintptr_t wi = reinterpret_cast<uintptr_t>(g_Globals.weaponInfoArray);
+            uint32_t wflags = (wi && wt < 60) ? *reinterpret_cast<const uint32_t*>(wi + wt * off_12059::WeaponInfo_Stride + off_12059::WeaponInfo_Flags) : 0;
+            WriteFeatureLog("RapidFire diag[%s]: focus=%d pause=%d flags3=0x%X inCar=%d curWep=%p slot=%u wType=%u clip=%u wi=%p wflags=0x%X",
+                            reason, IsGameFocusedNow() ? 1 : 0,
+                            (g_Globals.userPause && *g_Globals.userPause) ? 1 : 0,
+                            *reinterpret_cast<const uint32_t*>(playerPed + off_12059::Ped_Flags3),
+                            natives::IsCharInAnyCar(pedHandle) ? 1 : 0,
+                            reinterpret_cast<void*>(cw), slot, wt, clip, reinterpret_cast<void*>(wi), wflags);
+        }
+    };
+
     uint32_t flags3 = *reinterpret_cast<const uint32_t*>(playerPed + off_12059::Ped_Flags3);
-    if ((flags3 & 0x4u) != 0 || natives::IsCharInAnyCar(pedHandle)) return;
+    if ((flags3 & 0x4u) != 0 || natives::IsCharInAnyCar(pedHandle)) {
+        logDiagOnce("inCar");
+        return;
+    }
 
     uintptr_t instGta = *reinterpret_cast<const uintptr_t*>(playerPed + off_12059::Entity_InstGta);
     uintptr_t ragInst = *reinterpret_cast<const uintptr_t*>(playerPed + off_12059::Ped_RagdollInst);
-    if (instGta != 0 && instGta == ragInst) return; // Ragdoll uses engine path
+    if (instGta != 0 && instGta == ragInst) {
+        logDiagOnce("ragdoll");
+        return; // Ragdoll uses engine path
+    }
 
     float hp = *reinterpret_cast<const float*>(playerPed + off_12059::Physical_Health);
-    if (hp <= 10.0f || !IsPlayerHoldingFireTrigger()) return;
+    if (hp <= 10.0f) {
+        logDiagOnce("lowHp");
+        return;
+    }
+    if (!IsPlayerHoldingFireTrigger()) {
+        logDiagOnce("noTrigger");
+        return;
+    }
 
     uintptr_t curWep = 0, infoAddr = 0;
     uint32_t fireType = 0;
-    if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) return;
+    if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) {
+        logDiagOnce("prepFail");
+        return;
+    }
 
     uint64_t freq = 1000;
     uint64_t nowTicks = GetQpcNow(freq);
@@ -1211,15 +1232,16 @@ void RunOnFootRapidFireFallback(uintptr_t playerPed, int32_t pedHandle) {
     }
     g_LastRapidBurstQpc = nowTicks;
 
-    if (!g_LoggedDirectFire) {
-        g_LoggedDirectFire = true;
-        WriteFeatureLog("RapidFire Direct OnScriptTick active: fireType=%u", fireType);
-    }
-
+    static uint32_t s_LastLoggedWep = 0xFFFFFFFFu;
+    uint32_t wType = *reinterpret_cast<const uint32_t*>(curWep + off_12059::CWeapon_Type);
     int count = (fireType == 1u) ? 2 : 1;
     for (int i = 0; i < count; ++i) {
         if (!PrepareWeaponForRapidShot(playerPed, curWep, fireType, infoAddr)) break;
-        FireWeaponDirectShot(playerPed, curWep, infoAddr);
+        bool ok = FireWeaponDirectShot(playerPed, curWep, infoAddr);
+        if (wType != s_LastLoggedWep) {
+            s_LastLoggedWep = wType;
+            WriteFeatureLog("RapidFire DirectShot wType=%u fireType=%u ok=%d", wType, fireType, ok ? 1 : 0);
+        }
     }
 }
 } // namespace

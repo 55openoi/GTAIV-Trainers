@@ -107,6 +107,8 @@ bool IsMouseDirectInputDevice(IDirectInputDevice8W* dev) {
     return isMouse;
 }
 
+} // namespace
+
 void WriteOverlayLog(const char* fmt, ...) {
     static std::mutex logMtx;
     static bool s_ResetOnFirstWrite = true;
@@ -129,6 +131,8 @@ void WriteOverlayLog(const char* fmt, ...) {
     std::fprintf(f, "\n");
     std::fclose(f);
 }
+
+namespace {
 
 bool HookUnique(void* target, void* detour, void** orig) {
     if (!target || g_HookedTargets.count(target)) return false;
